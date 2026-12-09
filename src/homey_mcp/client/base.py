@@ -8,6 +8,7 @@ from ..config import HomeyMCPConfig
 from .devices import DeviceAPI
 from .flows import FlowAPI
 from .insights import InsightsAPI
+from .logic import LogicAPI
 from .energy import EnergyAPI
 from .zones import ZonesAPI
 
@@ -29,6 +30,7 @@ class HomeyAPIClient:
         self.insights = InsightsAPI(self)
         self.energy = EnergyAPI(self)
         self.zones = ZonesAPI(self)
+        self.logic = LogicAPI(self)
 
     async def __aenter__(self):
         await self.connect()

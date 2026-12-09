@@ -7,7 +7,7 @@ from mcp.types import TextContent, Tool
 from .config import get_config
 from .client import HomeyAPIClient
 from .tools import DeviceControlTools, FlowManagementTools
-from .tools import InsightsTools
+from .tools import InsightsTools, LogicTools
 
 # Get logger (logging is configured in __main__.py)
 logger = logging.getLogger(__name__)
@@ -20,11 +20,12 @@ homey_client = None
 device_tools = None
 flow_tools = None
 insights_tools = None
+logic_tools = None
 
 
 async def initialize_server():
     """Initialize the server and tools."""
-    global homey_client, device_tools, flow_tools, insights_tools
+    global homey_client, device_tools, flow_tools, insights_tools, logic_tools
 
     logger.info("🚀 Initializing Homey MCP Server...")
 
@@ -57,12 +58,14 @@ async def initialize_server():
     device_tools = DeviceControlTools(homey_client)
     flow_tools = FlowManagementTools(homey_client)
     insights_tools = InsightsTools(homey_client)
+    logic_tools = LogicTools(homey_client)
 
     logger.info("✅ All tools initialized")
-    logger.info(f"📊 Total tools available: {len(device_tools.get_tools()) + len(flow_tools.get_tools()) + len(insights_tools.get_tools())}")
+    logger.info(f"📊 Total tools available: {len(await mcp.list_tools())}")
     logger.info(f"   • Device Control: {len(device_tools.get_tools())} tools")
     logger.info(f"   • Flow Management: {len(flow_tools.get_tools())} tools")
     logger.info(f"   • Insights: {len(insights_tools.get_tools())} tools")
+    logger.info(f"   • Logic variables: {len(logic_tools.get_tools())} tools")
 
 
 # ================== DEVICE CONTROL TOOLS ==================
@@ -351,6 +354,44 @@ async def get_live_insights(metrics: list = None) -> str:
     except Exception as e:
         logger.error(f"Error in get_live_insights: {e}")
         return f"Error getting live insights: {str(e)}"
+
+
+# ================== LOGIC VARIABLE TOOLS ==================
+
+@mcp.tool()
+async def get_variables(type: str = None) -> str:
+    """List Homey logic variables (id, name, type, value). Optional `type` filter: boolean, number or string.
+    The id is what flows, schedule logic conditions and set_variable use."""
+    return (await logic_tools.handle_get_variables({"type": type}))[0].text
+
+
+@mcp.tool()
+async def get_variable(variable_id: str) -> str:
+    """Get one logic variable by id."""
+    return (await logic_tools.handle_get_variable({"variable_id": variable_id}))[0].text
+
+
+@mcp.tool()
+async def create_variable(name: str, type: str, value: str | int | float | bool, dry_run: bool = True) -> str:
+    """Create a logic variable. `type` is boolean, number or string and `value` must match it
+    (true/false, a JSON number, or text). dry_run=true (default) only validates."""
+    return (await logic_tools.handle_create_variable(
+        {"name": name, "type": type, "value": value, "dry_run": dry_run}))[0].text
+
+
+@mcp.tool()
+async def set_variable(variable_id: str, value: str | int | float | bool) -> str:
+    """Set a logic variable's value right away (like control_device). The value must match the
+    variable's type. Flows and schedules that watch this variable will react to the change."""
+    return (await logic_tools.handle_set_variable({"variable_id": variable_id, "value": value}))[0].text
+
+
+@mcp.tool()
+async def delete_variable(variable_id: str, confirm_name: str, force: bool = False) -> str:
+    """Delete a logic variable. confirm_name must exactly match its name. Refused while a flow
+    uses it, unless force=true: only after the user agreed to break those flows."""
+    return (await logic_tools.handle_delete_variable(
+        {"variable_id": variable_id, "confirm_name": confirm_name, "force": force}))[0].text
 
 
 async def cleanup():
