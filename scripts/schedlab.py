@@ -22,6 +22,8 @@ LOGIC = "/api/manager/logic"
 
 
 def dump(items: dict, folder: str) -> None:
+    for old in (REF / folder).glob("*.json"):  # a deleted schedule must not linger in the dump
+        old.unlink()
     for item in items.values():
         save(REF / folder / f"{item['id']}.json", item)
     print(f"{len(items)} -> {REF / folder}")
