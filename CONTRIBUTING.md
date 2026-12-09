@@ -29,6 +29,27 @@ make lint
 make format
 ```
 
+## 🗓️ Schedules and variables
+
+Homey Schedules are a beta API, so check real payloads before you trust a guess.
+
+```bash
+uv run python scripts/schedlab.py list|targets|vars   # dump to ref/ (git-ignored)
+uv run python scripts/schedlab.py log                 # scheduler debug log
+scripts/check_sdk_schedules.sh                         # has the homey-api SDK left beta?
+```
+
+`schedlab.py create|update|delete` skip validation, and `time set` moves the scheduler clock of the whole house.
+
+Live tests talk to your real Homey and clean up everything they create (named `[mcp-test] ...`):
+
+```bash
+make test-live                                         # reads + a test variable
+HOMEY_TEST_TARGET_URI=homey:device:<id> make test-live # + a disabled test schedule on that device
+```
+
+Pick a device you don't mind for `HOMEY_TEST_TARGET_URI`; the test schedule leaves it alone. The scheduler-clock test only runs with `SCHEDULES_ALLOW_DEBUG_TIME=true` as well. `make test` never runs live tests.
+
 ## 📋 Code Style
 
 - Follow PEP 8 style guidelines

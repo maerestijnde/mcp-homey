@@ -8,7 +8,7 @@ It runs on your own computer and talks straight to your Homey on your home netwo
 
 ## What it can do
 
-19 tools, in three groups.
+33 tools, in five groups (34 with the optional `simulate_schedule`).
 
 ### Devices and rooms
 
@@ -36,6 +36,41 @@ It runs on your own computer and talks straight to your Homey on your home netwo
 
 Creating and changing advanced flows is safe by default. Every flow is checked against the real cards on your Homey, the tools only **validate** unless Claude explicitly sets `dry_run=false`, and new flows start **disabled**. Basic flows can be read and started, not edited.
 
+### Variables
+
+| Tool | What it does |
+|---|---|
+| `get_variables`, `get_variable` | Read your Logic variables (yes/no, number, text) |
+| `create_variable` | Make a new variable |
+| `set_variable` | Change a variable's value |
+| `delete_variable` | Delete a variable (exact name needed; refused while a flow or schedule uses it) |
+
+### Schedules (beta)
+
+A Schedule **keeps** something in a state between a start and an end on chosen weekdays ("weekdays from sunset until 23:00 the living room lights at 60%"). A Flow **reacts** to something that happens. A Schedule only acts at its start, its end or when a condition changes, so you or a Flow can still override it in between.
+
+| Tool | What it does |
+|---|---|
+| `get_schedules`, `get_schedule` | Read your schedules |
+| `get_schedule_targets` | Find the devices and variables a schedule can control |
+| `create_schedule`, `update_schedule` | Build or change a schedule |
+| `set_schedule_enabled` | Switch a schedule on or off |
+| `delete_schedule` | Delete a schedule (exact name needed) |
+| `set_schedule_target_default_state`, `unset_schedule_target_default_state` | The state a device falls back to; shared by **all** schedules on that device |
+| `simulate_schedule` | Off by default, see below |
+
+Like advanced flows, schedules are checked against your real Homey, the tools only **validate** until Claude sets `dry_run=false`, and new schedules start **disabled**.
+
+What you need:
+
+- Homey Pro (2023 or later), Homey Pro mini or Homey Self-Hosted Server, firmware **13.5.5 or newer**.
+- An API key made **after** Schedules arrived (November 2026), with all scopes. Older keys miss the `homey.schedule` scope and the tools will tell you so.
+
+Schedules are a beta feature of Homey, so their API can still change. Two settings in `.env`:
+
+- `SCHEDULES_ENABLED=true` turns the schedule tools on (the default).
+- `SCHEDULES_ALLOW_DEBUG_TIME=false` keeps `simulate_schedule` off (the default). That tool tests a schedule by moving Homey's scheduler clock, and that clock is shared: **every** enabled schedule in your house then acts as if it were that time. Only turn it on if you understand that.
+
 ### Insights and energy
 
 | Tool | What it does |
@@ -55,6 +90,8 @@ Which devices used the most energy this week?
 Show me the temperature in the bathroom over the last 24 hours.
 Which flows are broken?
 Make an advanced flow that turns on the hallway light when motion is detected after sunset. Leave it disabled.
+Which schedules do I have?
+Make a schedule that keeps the living room lights at 60% on weekdays from sunset until 23:00.
 ```
 
 ---
@@ -148,7 +185,7 @@ uv run python scripts/mcp_call.py get_zones
 
 The first run takes a minute, because it installs everything. You should then see your rooms. If you see an error instead, check [Troubleshooting](#troubleshooting).
 
-To see all 19 tools: `uv run python scripts/mcp_call.py`
+To see all tools: `uv run python scripts/mcp_call.py`
 
 ### Step 7: Connect it to Claude
 
@@ -246,6 +283,8 @@ Set both back to `false` to use your real Homey. Restart Claude after every chan
 | `uv: command not found` | Open a new terminal after installing uv. In Claude Desktop, use the full path from `which uv` / `where uv`. |
 | `homey` doesn't show up in Claude Desktop | Usually a JSON typo (a missing comma or quote) or a wrong path. Fix it, then fully quit and restart Claude. |
 | Claude says it works, but the data looks fake | `DEMO_MODE` is still `true` in `.env`. |
+| `lacks the homey.schedule scope` (or `homey.logic`) | Your API key is older than these features. Create a new key with all scopes and put it in `.env`. |
+| `Schedules are not available on this Homey` | Update the Homey to firmware 13.5.5 or newer. |
 
 Logs:
 
@@ -275,5 +314,7 @@ uv run python scripts/flowlab.py flows   # all advanced flows -> ref/advancedflo
 ```
 
 `ref/` is in `.gitignore`, because these files contain your device IDs and flow names. Keep it that way. The dump doesn't update itself: run it again after you add devices or apps.
+
+The same for schedules and variables: `uv run python scripts/schedlab.py list|targets|vars` (see the script for more).
 
 See [CONTRIBUTING.md](CONTRIBUTING.md). License: [MIT](LICENSE).

@@ -1,4 +1,7 @@
 import copy
+import json
+import re
+from pathlib import Path
 
 import pytest
 
@@ -335,3 +338,14 @@ def test_no_overlap_warning(events):
 def test_overlap_across_midnight():
     events = [_evening("22:00", "02:00", True), _evening("01:00", "03:00", False)]
     assert any("overlap" in w for w in run(lambda s: s.update(events=events)).warnings)
+
+
+def test_skill_reference_examples_are_valid():
+    reference = Path(__file__).parent.parent / ".claude/skills/homey-schedules/reference/schedule-format.md"
+    ids = {"<lamp-id>": "lamp", "<thermostat-id>": "thermo", "<vakantie-id>": "v-bool", "<modus-id>": "v-str"}
+    blocks = re.findall(r"```json\n(.*?)```", reference.read_text(), re.S)
+    assert len(blocks) == 3
+    for block in blocks:
+        for placeholder, real in ids.items():
+            block = block.replace(placeholder, real)
+        assert validate_schedule(json.loads(block), CTX).errors == []
