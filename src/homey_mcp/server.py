@@ -7,7 +7,7 @@ from mcp.types import TextContent, Tool
 from .config import get_config
 from .client import HomeyAPIClient
 from .tools import DeviceControlTools, FlowManagementTools
-from .tools import InsightsTools, LogicTools
+from .tools import InsightsTools, LogicTools, ScheduleTools
 
 # Get logger (logging is configured in __main__.py)
 logger = logging.getLogger(__name__)
@@ -21,11 +21,12 @@ device_tools = None
 flow_tools = None
 insights_tools = None
 logic_tools = None
+schedule_tools = None
 
 
 async def initialize_server():
     """Initialize the server and tools."""
-    global homey_client, device_tools, flow_tools, insights_tools, logic_tools
+    global homey_client, device_tools, flow_tools, insights_tools, logic_tools, schedule_tools
 
     logger.info("🚀 Initializing Homey MCP Server...")
 
@@ -59,6 +60,8 @@ async def initialize_server():
     flow_tools = FlowManagementTools(homey_client)
     insights_tools = InsightsTools(homey_client)
     logic_tools = LogicTools(homey_client)
+    schedule_tools = ScheduleTools(homey_client)
+    schedule_count = register_schedule_tools(mcp, config)
 
     logger.info("✅ All tools initialized")
     logger.info(f"📊 Total tools available: {len(await mcp.list_tools())}")
@@ -66,6 +69,7 @@ async def initialize_server():
     logger.info(f"   • Flow Management: {len(flow_tools.get_tools())} tools")
     logger.info(f"   • Insights: {len(insights_tools.get_tools())} tools")
     logger.info(f"   • Logic variables: {len(logic_tools.get_tools())} tools")
+    logger.info(f"   • Schedules (beta): {schedule_count} tools")
 
 
 # ================== DEVICE CONTROL TOOLS ==================
@@ -392,6 +396,124 @@ async def delete_variable(variable_id: str, confirm_name: str, force: bool = Fal
     uses it, unless force=true: only after the user agreed to break those flows."""
     return (await logic_tools.handle_delete_variable(
         {"variable_id": variable_id, "confirm_name": confirm_name, "force": force}))[0].text
+
+
+# ================== SCHEDULE TOOLS (BETA) ==================
+# Registered in initialize_server() only when SCHEDULES_ENABLED; simulate_schedule also needs
+# SCHEDULES_ALLOW_DEBUG_TIME because it moves the clock of every schedule in the house.
+
+SCHEDULE_VS_FLOW = (
+    "A Schedule KEEPS targets in a state between a start and an end on chosen weekdays; a Flow REACTS "
+    "to an event. Use a Schedule for 'from X until Y keep Z', a Flow for 'when X happens, do Y'."
+)
+
+
+async def get_schedules() -> str:
+    """List Homey Schedules (beta): name, enabled, target, and per event the days and start → end."""
+    return (await schedule_tools.handle_get_schedules({}))[0].text
+
+
+async def get_schedule(schedule_id: str) -> str:
+    """Get one schedule as full JSON (targets, events with ids, conditions, states)."""
+    return (await schedule_tools.handle_get_schedule({"schedule_id": schedule_id}))[0].text
+
+
+async def get_schedule_targets(type: str = None, class_group: str = None, zone: str = None) -> str:
+    """Find target URIs for a schedule: devices (homey:device:<id>) with their setable capabilities, and
+    logic variables (homey:variable:<id>), plus shared default states already stored. Filters: type
+    (device | variable), class_group (light | socket | fan | climate | windowcoverings), zone (name part)."""
+    return (await schedule_tools.handle_get_schedule_targets(
+        {"type": type, "class_group": class_group, "zone": zone}))[0].text
+
+
+async def create_schedule(schedule: dict, dry_run: bool = True, enable: bool = False) -> str:
+    """Create a Homey Schedule (beta). Validated against this Homey; dry_run=true (default) only validates.
+    New schedules are created DISABLED; pass enable=true only after the user asked for it.
+
+    A schedule acts only at its start, its end, or when a condition changes: manual actions and Flows can
+    override it in between. Each device can belong to only one schedule.
+
+    schedule = {"name", "target": {"type": "device", "classGroup"?: "light"|"socket"|"fan"|"climate"|
+    "windowcoverings"} or {"type": "variable"}, "targetUris": [uris from get_schedule_targets], "events": [{
+      "days": ["monday".."sunday"],
+      "start" / "end": {"type": "time", "time": "HH:MM"} or {"type": "sunrise"|"sunset", "offset"?: minutes
+        -120..120} (both may add "random": {"min", "max"} in minutes), or null (one of them, not both),
+      "conditions"?: {"presence": [{"property": "present"|"asleep", "value": bool, "users": {"type": "all"}}],
+        "logic": [{"variables": {"type": "selected", "variableIds": [id]}, "operator": "eq"|"neq"|"gt"|"gte"|
+          "lt"|"lte"|"contains", "value": ...}],
+        "zoneActivity": [{"zoneId", "active": bool, "keepFor"?: minutes}],
+        "capabilities": [{"uri": "homey:device:<id>:<capability>", "operator": "gt"|"lt"|..., "value",
+          "matchFor"?: minutes}]} or null,
+      "state": {"<targetUri>": {"capabilities": {"onoff": true, "dim": 0.6}}} (variable: {"value": ...};
+        {} = leave this target alone)}]}
+
+    Example: {"name": "Living room evening", "target": {"type": "device", "classGroup": "light"},
+    "targetUris": ["homey:device:<id>"], "events": [{"days": ["monday", "tuesday", "wednesday",
+    "thursday", "friday"], "start": {"type": "sunset", "random": {"min": 0, "max": 10}},
+    "end": {"type": "time", "time": "23:00"}, "conditions": null,
+    "state": {"homey:device:<id>": {"capabilities": {"onoff": true, "dim": 0.6}}}}]}
+    """
+    return (await schedule_tools.handle_create_schedule(
+        {"schedule": schedule, "dry_run": dry_run, "enable": enable}))[0].text
+
+
+async def update_schedule(schedule_id: str, changes: dict, dry_run: bool = True) -> str:
+    """Update a schedule (beta): `changes` holds top-level fields (name, enabled, target, targetUris, events,
+    folder). `events` REPLACES the whole list: get_schedule first, keep the event ids and every event you
+    want to keep. The full result is validated; dry_run=true (default) only validates."""
+    return (await schedule_tools.handle_update_schedule(
+        {"schedule_id": schedule_id, "changes": changes, "dry_run": dry_run}))[0].text
+
+
+async def set_schedule_enabled(schedule_id: str, enabled: bool) -> str:
+    """Switch a schedule on or off right away. Only enable when the user asked for it."""
+    return (await schedule_tools.handle_set_schedule_enabled(
+        {"schedule_id": schedule_id, "enabled": enabled}))[0].text
+
+
+async def delete_schedule(schedule_id: str, confirm_name: str) -> str:
+    """Delete a schedule. confirm_name must exactly match its name. Deleting an active schedule can
+    apply its end state and the targets' shared default state."""
+    return (await schedule_tools.handle_delete_schedule(
+        {"schedule_id": schedule_id, "confirm_name": confirm_name}))[0].text
+
+
+async def set_schedule_target_default_state(target_uri: str, state: dict, dry_run: bool = True) -> str:
+    """Set the default state of a schedule target: the state it falls back to outside its events.
+    It is SHARED by ALL schedules on that target. State format as in create_schedule, e.g.
+    {"capabilities": {"onoff": false}}. dry_run=true (default) only validates."""
+    return (await schedule_tools.handle_set_schedule_target_default_state(
+        {"target_uri": target_uri, "state": state, "dry_run": dry_run}))[0].text
+
+
+async def unset_schedule_target_default_state(target_uri: str) -> str:
+    """Remove the shared default state of a schedule target (affects all schedules on it)."""
+    return (await schedule_tools.handle_unset_schedule_target_default_state({"target_uri": target_uri}))[0].text
+
+
+async def simulate_schedule(schedule_id: str, at: str) -> str:
+    """Test a schedule by moving the scheduler clock to `at` (ISO datetime, e.g. 2026-12-10T19:30:00+01:00),
+    reading its targets and the scheduler log, then resetting the clock. WARNING: the clock is shared, so
+    EVERY enabled schedule in the house acts as if it were `at`. Ask the user before each call."""
+    return (await schedule_tools.handle_simulate_schedule({"schedule_id": schedule_id, "at": at}))[0].text
+
+
+for _tool in (get_schedules, get_schedule, get_schedule_targets, create_schedule):
+    _tool.__doc__ = f"{_tool.__doc__}\n\n{SCHEDULE_VS_FLOW}"
+
+
+def register_schedule_tools(server: FastMCP, config) -> int:
+    """Add the schedule tools allowed by the feature flags; returns how many."""
+    if not config.schedules_enabled:
+        return 0
+    tools = [get_schedules, get_schedule, get_schedule_targets, create_schedule, update_schedule,
+             set_schedule_enabled, delete_schedule, set_schedule_target_default_state,
+             unset_schedule_target_default_state]
+    if config.schedules_allow_debug_time:
+        tools.append(simulate_schedule)
+    for tool in tools:
+        server.add_tool(tool)
+    return len(tools)
 
 
 async def cleanup():

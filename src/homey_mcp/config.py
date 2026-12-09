@@ -21,6 +21,10 @@ class HomeyMCPConfig(BaseSettings):
     offline_mode: bool = False  # Skip Homey connection voor testing
     demo_mode: bool = False  # Gebruik mock data
 
+    # Homey Schedules (beta API)
+    schedules_enabled: bool = True
+    schedules_allow_debug_time: bool = False  # simulate_schedule moves the clock of EVERY schedule in the house
+
     model_config = {
         "env_file": [
             ".env",  # Current directory

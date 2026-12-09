@@ -9,6 +9,7 @@ from .devices import DeviceAPI
 from .flows import FlowAPI
 from .insights import InsightsAPI
 from .logic import LogicAPI
+from .schedules import SchedulesAPI
 from .energy import EnergyAPI
 from .zones import ZonesAPI
 
@@ -31,6 +32,7 @@ class HomeyAPIClient:
         self.energy = EnergyAPI(self)
         self.zones = ZonesAPI(self)
         self.logic = LogicAPI(self)
+        self.schedules = SchedulesAPI(self)
 
     async def __aenter__(self):
         await self.connect()

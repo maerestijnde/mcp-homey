@@ -120,6 +120,7 @@ async def test_delete_refused_while_a_flow_uses_it(homey):
         },
     )
     homey.get("/api/manager/flow/flow").respond(200, json={})
+    homey.get("/api/manager/schedules/state").respond(404)  # old firmware: no schedules to check
     route = homey.delete(f"{VAR}/v1").respond(200)
     tools = LogicTools(make_client())
     text = (await tools.handle_delete_variable({"variable_id": "v1", "confirm_name": "flag"}))[

@@ -126,12 +126,17 @@ class LogicTools:
             return _text(f"❌ Error setting variable: {e}")
 
     async def find_variable_usage(self, variable_id: str) -> List[str]:
-        """Names of flows that mention the variable id anywhere (card args, droptokens)."""
+        """Names of flows and schedules that mention the variable id anywhere (card args, droptokens,
+        schedule conditions and targets)."""
         where = []
-        for kind, fetch in (
+        sources = [
             ("advanced flow", self.homey_client.get_advanced_flows),
             ("flow", self.homey_client.get_flows),
-        ):
+        ]
+        # a Homey without Schedules (old firmware) has no schedules to check
+        if (await self.homey_client.schedules.is_available())[0]:
+            sources.append(("schedule", self.homey_client.schedules.get_schedules))
+        for kind, fetch in sources:
             for item in (await fetch()).values():
                 if variable_id in json.dumps(item):
                     where.append(f"{kind} '{item.get('name')}'")
