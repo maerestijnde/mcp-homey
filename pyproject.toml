@@ -36,6 +36,10 @@ packages = ["src/homey_mcp"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 asyncio_mode = "auto"
+markers = [
+    "live: talks to the real Homey (make test-live)",
+    "live_debugtime: moves the Homey scheduler clock (needs SCHEDULES_ALLOW_DEBUG_TIME=true)",
+]
 
 [tool.black]
 line-length = 100

@@ -1,4 +1,4 @@
-.PHONY: install test run clean lint format help run-offline test-connection
+.PHONY: install test test-live run clean lint format help run-offline test-connection
 
 # Development setup
 install:
@@ -6,7 +6,11 @@ install:
 
 # Testing
 test:
-	export PATH="$$HOME/.local/bin:$$PATH" && uv run pytest tests/ -v --asyncio-mode=auto
+	export PATH="$$HOME/.local/bin:$$PATH" && uv run pytest tests/ -v -m "not live" --asyncio-mode=auto
+
+# Against the real Homey; creates and removes '[mcp-test] ...' items. See tests/live/.
+test-live:
+	export PATH="$$HOME/.local/bin:$$PATH" && HOMEY_LIVE_TESTS=1 uv run pytest tests/live -v -m live --asyncio-mode=auto
 
 # Test MCP server functionality
 test-server:
@@ -68,6 +72,7 @@ help:
 	@echo "Available commands:"
 	@echo "  install         - Install dependencies"
 	@echo "  test           - Run tests"
+	@echo "  test-live      - Run live tests against the real Homey"
 	@echo "  lint           - Run linting"
 	@echo "  format         - Format code"
 	@echo "  run            - Run MCP server (uses .env)"
