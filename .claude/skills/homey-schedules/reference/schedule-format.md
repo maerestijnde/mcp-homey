@@ -69,7 +69,7 @@ Capability values follow the device: `dim`, `light_*`, `windowcoverings_set` are
 
 ## Units
 
-`offset`, `random.min/max`, `keepFor` and `matchFor` are **minutes**. This is inferred from the -120..120 limits in Athom's editor (two hours); the typings give no unit. Confirm against a schedule made in the Homey app (`schedlab.py list`) before relying on it for anything precise.
+`offset`, `random.min/max`, `keepFor` and `matchFor` are **minutes**. For `offset` this is confirmed: the Homey app drew a schedule with sunset offset -15 as starting 15 minutes before sunset. The other three share the -120..120 limits in Athom's editor and are assumed to be minutes too; the typings give no unit.
 
 ## Examples
 

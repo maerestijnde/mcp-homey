@@ -4,8 +4,8 @@ A Schedule keeps targets (devices, variables, ...) in a state between a start an
 weekdays. It acts only at start, at end or when a condition changes; manual actions and Flows can
 override it in between. The data model may still change, so everything here parses defensively.
 
-Units: offset, random.min/max, keepFor and matchFor are minutes. Inferred from Athom's own editor
-limits (-120..120); not yet confirmed against a real payload.
+Units: offset, random.min/max, keepFor and matchFor are minutes (editor limits -120..120). Offset is
+confirmed: the Homey app drew a sunset -15 schedule starting 15 minutes before sunset.
 """
 
 import asyncio
