@@ -341,11 +341,32 @@ def test_overlap_across_midnight():
 
 
 def test_skill_reference_examples_are_valid():
-    reference = Path(__file__).parent.parent / ".claude/skills/homey-schedules/reference/schedule-format.md"
-    ids = {"<lamp-id>": "lamp", "<thermostat-id>": "thermo", "<vakantie-id>": "v-bool", "<modus-id>": "v-str"}
+    reference = (
+        Path(__file__).parent.parent / ".claude/skills/homey-schedules/reference/schedule-format.md"
+    )
+    ids = {
+        "<lamp-id>": "lamp",
+        "<thermostat-id>": "thermo",
+        "<vakantie-id>": "v-bool",
+        "<modus-id>": "v-str",
+    }
     blocks = re.findall(r"```json\n(.*?)```", reference.read_text(), re.S)
     assert len(blocks) == 3
     for block in blocks:
         for placeholder, real in ids.items():
             block = block.replace(placeholder, real)
         assert validate_schedule(json.loads(block), CTX).errors == []
+
+
+def test_schedule_as_returned_by_homey_is_valid():
+    """Real payload from the first live test (ids anonymized): Homey adds event ids, offset 0 and endState null."""
+    real = json.loads((Path(__file__).parent / "fixtures/schedule-from-homey.json").read_text())
+    ctx = {
+        **CTX,
+        "devices": {
+            **CTX["devices"],
+            "lamp-2": CTX["devices"]["lamp"],
+            "lamp-3": CTX["devices"]["lamp"],
+        },
+    }
+    assert validate_schedule(real, ctx, real["id"]).errors == []

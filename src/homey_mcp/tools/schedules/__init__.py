@@ -117,7 +117,12 @@ class ScheduleTools:
                     lines.append(
                         f"- homey:variable:{v.get('id')}  {v.get('name')} ({v.get('type')})"
                     )
-            stored = await self.schedules.get_schedule_targets()
+            # Homey stores a target record for every device in a schedule, mostly with defaultState null
+            stored = {
+                k: t
+                for k, t in (await self.schedules.get_schedule_targets()).items()
+                if t.get("defaultState")
+            }
             if stored:
                 lines.append(
                     "Shared default states already stored (apply to every schedule on that target):"

@@ -1,0 +1,75 @@
+{
+  "id": "9e64c9ef-25b0-4221-bd55-0ec8f09f3ded",
+  "folder": null,
+  "name": "[mcp-test] Woonkamer avond",
+  "enabled": false,
+  "target": {
+    "type": "device",
+    "classGroup": "light"
+  },
+  "targetUris": [
+    "homey:device:lamp-3",
+    "homey:device:lamp",
+    "homey:device:lamp-2"
+  ],
+  "events": [
+    {
+      "id": "abcb95fa-1352-4a21-9751-c3fe192bc5e1",
+      "start": {
+        "type": "sunset",
+        "offset": 0,
+        "random": {
+          "min": 0,
+          "max": 10
+        }
+      },
+      "end": {
+        "type": "time",
+        "time": "23:00"
+      },
+      "days": [
+        "monday",
+        "tuesday",
+        "wednesday",
+        "thursday",
+        "friday"
+      ],
+      "conditions": {
+        "logic": [
+          {
+            "variables": {
+              "type": "selected",
+              "variableIds": [
+                "v-bool"
+              ]
+            },
+            "operator": "eq",
+            "value": false,
+            "match": "all"
+          }
+        ]
+      },
+      "state": {
+        "homey:device:lamp": {
+          "capabilities": {
+            "onoff": true,
+            "dim": 0.6
+          }
+        },
+        "homey:device:lamp-2": {
+          "capabilities": {
+            "onoff": true,
+            "dim": 0.6
+          }
+        },
+        "homey:device:lamp-3": {
+          "capabilities": {
+            "onoff": true,
+            "dim": 0.6
+          }
+        }
+      },
+      "endState": null
+    }
+  ]
+}

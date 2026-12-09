@@ -198,3 +198,23 @@ async def test_demo_schedules_are_valid_in_the_demo_house():
     ctx = await schedules.load_context()
     for schedule_id, schedule in ctx["schedules"].items():
         assert validate_schedule(schedule, ctx, schedule_id).errors == [], schedule["name"]
+
+
+async def test_targets_list_hides_records_without_default_state(homey):
+    client = make_client()
+    client.get_zones = AsyncMock(return_value={})
+    client.get_devices = AsyncMock(return_value={})
+    client.logic.get_variables = AsyncMock(return_value={})
+    homey.get(f"{S}/scheduletarget").respond(
+        200,
+        json={
+            "t1": {"id": "t1", "targetUri": LAMP, "defaultState": None, "scheduleIds": ["s1"]},
+            "t2": {
+                "id": "t2",
+                "targetUri": "homey:device:thermo",
+                "defaultState": {"capabilities": {"onoff": False}},
+            },
+        },
+    )
+    text = (await ScheduleTools(client).handle_get_schedule_targets({}))[0].text
+    assert "homey:device:thermo" in text and LAMP not in text
