@@ -412,14 +412,26 @@ async def get_dashboards(dashboard_id: str = None) -> str:
 
 
 @mcp.tool()
+async def get_dashboard_widgets(widget: str = None, setting_id: str = None, query: str = "") -> str:
+    """Find out which widgets can go on a Homey dashboard and what `data` they need.
+    - no arguments: all widgets of installed apps, plus the built-in types already in use
+    - widget = app widget id: its settings with allowed values, and a ready-to-edit widget with defaults
+    - widget = built-in type (e.g. 'web_frame'): examples from existing dashboards, the only source there is
+    - widget + setting_id: the options of an 'autocomplete' setting (`query` filters)"""
+    return (await dashboard_tools.handle_get_dashboard_widgets(
+        {"widget": widget, "setting_id": setting_id, "query": query}))[0].text
+
+
+@mcp.tool()
 async def update_dashboard(dashboard_id: str, changes: dict, dry_run: bool = True) -> str:
     """Update a Homey dashboard. `changes` holds `name` and/or `columns`. `columns` REPLACES everything on
     the dashboard: get_dashboards(dashboard_id) first, edit that list and send all of it back, with the
     existing ids. dry_run=true (default) only validates and lists added/removed widgets.
 
     columns = [{"id"?, "widgets": [{"id"?, "type", "title"?, "titleHidden"?, "data": {...}}]}]; leave `id`
-    out for a new column or widget. Homey does not check `type` or `data`, so copy the format from a widget
-    of the same type on an existing dashboard. A real update first saves the old version to a local file."""
+    out for a new column or widget. Get the format of `type` and `data` from get_dashboard_widgets. Settings of
+    new or changed app widgets are checked; the `data` of built-in widgets is checked by nobody, so copy an
+    existing one. A real update first saves the old version to a local file."""
     return (await dashboard_tools.handle_update_dashboard(
         {"dashboard_id": dashboard_id, "changes": changes, "dry_run": dry_run}))[0].text
 

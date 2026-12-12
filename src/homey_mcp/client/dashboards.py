@@ -3,6 +3,9 @@
 Athom documents `columns` only as "array". Measured on a real Homey (December 2026): column and widget
 ids must be UUIDs, a PUT with `columns` replaces all columns, and Homey happily stores a widget without
 a type, with an unknown type or with a duplicate id. So those are checked here.
+
+Widgets from apps have type "app_webview" and data {appWidgetId, settings, deviceIds?}. Homey describes
+their settings (/appwidget) but does not enforce them. Built-in widgets are described nowhere.
 """
 
 import copy
@@ -10,11 +13,14 @@ import json
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, List, Set
+from urllib.parse import quote
 from uuid import UUID, uuid4
 
 from .logic import is_null_string, raise_for_homey_error, raise_if_invalid
 
 DASHBOARD_PATH = "/api/manager/dashboards/dashboard"
+APP_WIDGET_PATH = "/api/manager/dashboards/appwidget"
+APP_WIDGET_TYPE = "app_webview"
 DASHBOARD_SCOPE = "homey.dashboard"
 BACKUP_DIR = Path(__file__).parents[3] / "ref" / "dashboards"  # ref/ is in .gitignore
 
@@ -92,6 +98,55 @@ def validate_changes(changes: Dict[str, Any]) -> List[str]:
     return errors
 
 
+def _setting_error(setting: Dict[str, Any], value: Any) -> str:
+    """What is wrong with the value of one app widget setting; empty when it is fine."""
+    kind = setting.get("type")
+    if value is None:  # the Homey app stores null for a setting that was left empty
+        return ""
+    if kind == "dropdown":
+        options = [option["id"] for option in setting.get("values") or []]
+        return "" if value in options else f"must be one of {options}"
+    if kind == "checkbox":
+        return "" if isinstance(value, bool) else "must be true or false"
+    if kind == "text":
+        return "" if isinstance(value, str) else "must be text"
+    if kind == "autocomplete":
+        return "" if isinstance(value, dict) else "must be one whole option object"
+    if kind == "number":
+        if not isinstance(value, (int, float)) or isinstance(value, bool):
+            return "must be a number"
+        low, high = setting.get("min"), setting.get("max")
+        if (low is not None and value < low) or (high is not None and value > high):
+            return f"must be between {low} and {high}"
+    return ""
+
+
+def validate_app_widget(data: Dict[str, Any], app_widgets: Dict[str, Any]) -> List[str]:
+    """Every problem with the data of an app widget, checked against Homey's own description."""
+    spec = app_widgets.get(str(data.get("appWidgetId")))
+    if spec is None:
+        return [f"appWidgetId {data.get('appWidgetId')!r} does not exist on this Homey"]
+    errors = []
+    values = data.get("settings") or {}
+    if not isinstance(values, dict):
+        return ["settings must be an object"]
+    settings = {s["id"]: s for s in spec.get("settings") or []}
+    for key, value in values.items():
+        if key not in settings:
+            errors.append(f"unknown setting {key!r}, expected one of {list(settings)}")
+        elif problem := _setting_error(settings[key], value):
+            errors.append(f"setting {key!r} {problem}, got {value!r}")
+    device_ids = data.get("deviceIds")
+    if spec.get("devices"):
+        if not isinstance(device_ids, list) or not device_ids:
+            errors.append("deviceIds must list the device to show")
+        elif spec["devices"].get("singular") and len(device_ids) != 1:
+            errors.append("deviceIds must hold exactly one device")
+    elif device_ids:
+        errors.append("this widget takes no deviceIds")
+    return errors
+
+
 def with_new_ids(changes: Dict[str, Any]) -> Dict[str, Any]:
     """Copy of the changes where every column and widget without an id gets a fresh one."""
     changes = copy.deepcopy(changes)
@@ -123,6 +178,53 @@ class DashboardsAPI:
         result: Dict[str, Any] = response.json()
         return result
 
+    async def get_app_widgets(self) -> Dict[str, Any]:
+        if self._demo:
+            return {}
+        response = await self.client.session.get(APP_WIDGET_PATH)
+        raise_for_homey_error(response, f"{DASHBOARD_SCOPE}.readonly")
+        result: Dict[str, Any] = response.json()
+        return result
+
+    async def get_app_widget_options(
+        self, widget_id: str, setting_id: str, query: str = ""
+    ) -> List[Dict[str, Any]]:
+        """The options the app offers for an autocomplete setting."""
+        spec = (await self.get_app_widgets()).get(widget_id)
+        if spec is None:
+            raise ValueError(f"App widget {widget_id} not found")
+        choices = [s["id"] for s in spec.get("settings") or [] if s["type"] == "autocomplete"]
+        if setting_id not in choices:
+            raise ValueError(f"{setting_id!r} is not an autocomplete setting; those are {choices}")
+        response = await self.client.session.get(
+            f"{APP_WIDGET_PATH}/{quote(widget_id, safe=':')}/autocomplete",
+            params={"settingId": setting_id, "query": query},
+        )
+        raise_for_homey_error(response, f"{DASHBOARD_SCOPE}.readonly")
+        result: List[Dict[str, Any]] = response.json()
+        return result
+
+    async def _check_app_widgets(self, current: Dict[str, Any], payload: Dict[str, Any]) -> None:
+        # unchanged widgets are skipped: one of a removed app must not block every other change
+        old_data = {w["id"]: w.get("data") for w in widgets_of(current)}
+        changed = [
+            w
+            for w in widgets_of(payload)
+            if w["type"] == APP_WIDGET_TYPE
+            and (w["id"] not in old_data or w.get("data") != old_data[w["id"]])
+        ]
+        if not changed:
+            return
+        app_widgets = await self.get_app_widgets()
+        raise_if_invalid(
+            "app widget",
+            [
+                f"widget {w['id']}: {error}"
+                for w in changed
+                for error in validate_app_widget(w.get("data") or {}, app_widgets)
+            ],
+        )
+
     async def update_dashboard(
         self, dashboard_id: str, changes: Dict[str, Any], dry_run: bool = False
     ) -> Dict[str, Any]:
@@ -133,12 +235,14 @@ class DashboardsAPI:
         current = dashboards[dashboard_id]
         payload = with_new_ids(changes)
         raise_if_invalid("dashboard", validate_changes(payload))
+        await self._check_app_widgets(current, payload)
 
         new = {**current, **payload}
         old_ids = {w["id"] for w in widgets_of(current)}
         new_ids = {w["id"] for w in widgets_of(new)}
         # Athom publishes no list of widget types, so the ones in use are the only reference
         known_types = {w.get("type") for d in dashboards.values() for w in widgets_of(d)}
+        known_types.add(APP_WIDGET_TYPE)
         result: Dict[str, Any] = {
             "dry_run": dry_run,
             "payload": payload,

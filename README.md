@@ -8,7 +8,7 @@ It runs on your own computer and talks straight to your Homey on your home netwo
 
 ## What it can do
 
-35 tools, in six groups (36 with the optional `simulate_schedule`).
+36 tools, in six groups (37 with the optional `simulate_schedule`).
 
 ### Devices and rooms
 
@@ -50,9 +50,10 @@ Creating and changing advanced flows is safe by default. Every flow is checked a
 | Tool | What it does |
 |---|---|
 | `get_dashboards` | List your dashboards, or read one in full |
+| `get_dashboard_widgets` | Which widgets your apps offer, their settings and choices, and examples of the built-in ones you use |
 | `update_dashboard` | Rename a dashboard, or add, move, change and remove its widgets |
 
-`update_dashboard` only **validates** until Claude sets `dry_run=false`, and tells you which widgets would be added or removed. Before a real change it saves the old dashboard in `ref/dashboards/`; to go back, ask Claude to put that file's `name` and `columns` back. Homey itself doesn't check widget settings, so look at the dashboard after a change. Creating and deleting dashboards is done in the Homey app.
+`update_dashboard` only **validates** until Claude sets `dry_run=false`, and tells you which widgets would be added or removed. Before a real change it saves the old dashboard in `ref/dashboards/`; to go back, ask Claude to put that file's `name` and `columns` back. Settings of app widgets are checked against what the app allows. Homey doesn't describe its built-in widgets, so Claude can only copy types you already use: add a new type once in the Homey app, and look at the dashboard after a change. Creating and deleting dashboards is done in the Homey app.
 
 ### Schedules (beta)
 
