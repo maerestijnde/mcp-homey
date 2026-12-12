@@ -6,7 +6,7 @@ from mcp.types import TextContent, Tool
 
 from .config import get_config
 from .client import HomeyAPIClient
-from .tools import DeviceControlTools, FlowManagementTools
+from .tools import DashboardTools, DeviceControlTools, FlowManagementTools
 from .tools import InsightsTools, LogicTools, ScheduleTools
 
 # Get logger (logging is configured in __main__.py)
@@ -22,11 +22,13 @@ flow_tools = None
 insights_tools = None
 logic_tools = None
 schedule_tools = None
+dashboard_tools = None
 
 
 async def initialize_server():
     """Initialize the server and tools."""
     global homey_client, device_tools, flow_tools, insights_tools, logic_tools, schedule_tools
+    global dashboard_tools
 
     logger.info("🚀 Initializing Homey MCP Server...")
 
@@ -61,6 +63,7 @@ async def initialize_server():
     insights_tools = InsightsTools(homey_client)
     logic_tools = LogicTools(homey_client)
     schedule_tools = ScheduleTools(homey_client)
+    dashboard_tools = DashboardTools(homey_client)
     schedule_count = register_schedule_tools(mcp, config)
 
     logger.info("✅ All tools initialized")
@@ -69,6 +72,7 @@ async def initialize_server():
     logger.info(f"   • Flow Management: {len(flow_tools.get_tools())} tools")
     logger.info(f"   • Insights: {len(insights_tools.get_tools())} tools")
     logger.info(f"   • Logic variables: {len(logic_tools.get_tools())} tools")
+    logger.info(f"   • Dashboards: {len(dashboard_tools.get_tools())} tools")
     logger.info(f"   • Schedules (beta): {schedule_count} tools")
 
 
@@ -396,6 +400,28 @@ async def delete_variable(variable_id: str, confirm_name: str, force: bool = Fal
     uses it, unless force=true: only after the user agreed to break those flows."""
     return (await logic_tools.handle_delete_variable(
         {"variable_id": variable_id, "confirm_name": confirm_name, "force": force}))[0].text
+
+
+# ================== DASHBOARD TOOLS ==================
+
+@mcp.tool()
+async def get_dashboards(dashboard_id: str = None) -> str:
+    """List Homey dashboards (name, id, size), or with `dashboard_id` one dashboard as full JSON
+    (columns with widgets). Read the full JSON before update_dashboard."""
+    return (await dashboard_tools.handle_get_dashboards({"dashboard_id": dashboard_id}))[0].text
+
+
+@mcp.tool()
+async def update_dashboard(dashboard_id: str, changes: dict, dry_run: bool = True) -> str:
+    """Update a Homey dashboard. `changes` holds `name` and/or `columns`. `columns` REPLACES everything on
+    the dashboard: get_dashboards(dashboard_id) first, edit that list and send all of it back, with the
+    existing ids. dry_run=true (default) only validates and lists added/removed widgets.
+
+    columns = [{"id"?, "widgets": [{"id"?, "type", "title"?, "titleHidden"?, "data": {...}}]}]; leave `id`
+    out for a new column or widget. Homey does not check `type` or `data`, so copy the format from a widget
+    of the same type on an existing dashboard. A real update first saves the old version to a local file."""
+    return (await dashboard_tools.handle_update_dashboard(
+        {"dashboard_id": dashboard_id, "changes": changes, "dry_run": dry_run}))[0].text
 
 
 # ================== SCHEDULE TOOLS (BETA) ==================

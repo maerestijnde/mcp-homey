@@ -7,6 +7,7 @@ Lives on the `feat/schedules-and-logic` branch until Homey Schedules leaves beta
 ### Added
 
 - Logic variable tools: `get_variables`, `get_variable`, `create_variable` (dry run by default), `set_variable` and `delete_variable` (exact name, refused while a flow or schedule uses the variable).
+- Dashboard tools: `get_dashboards` and `update_dashboard` (dry run by default, lists added and removed widgets, saves the old version in `ref/dashboards/` before writing).
 - Homey Schedules tools (beta, firmware 13.5.5+): `get_schedules`, `get_schedule`, `get_schedule_targets`, `create_schedule`, `update_schedule`, `set_schedule_enabled`, `delete_schedule`, `set_schedule_target_default_state` and `unset_schedule_target_default_state`. Every schedule is validated against the real Homey, writes are dry runs by default and new schedules start disabled.
 - `simulate_schedule`, only with `SCHEDULES_ALLOW_DEBUG_TIME=true`, because it moves the scheduler clock of the whole house.
 - `SCHEDULES_ENABLED` and `SCHEDULES_ALLOW_DEBUG_TIME` settings.

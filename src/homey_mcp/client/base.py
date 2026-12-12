@@ -5,6 +5,7 @@ from typing import Any, Dict, List, Optional
 import httpx
 
 from ..config import HomeyMCPConfig
+from .dashboards import DashboardsAPI
 from .devices import DeviceAPI
 from .flows import FlowAPI
 from .insights import InsightsAPI
@@ -33,6 +34,7 @@ class HomeyAPIClient:
         self.zones = ZonesAPI(self)
         self.logic = LogicAPI(self)
         self.schedules = SchedulesAPI(self)
+        self.dashboards = DashboardsAPI(self)
 
     async def __aenter__(self):
         await self.connect()

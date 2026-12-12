@@ -8,7 +8,7 @@ It runs on your own computer and talks straight to your Homey on your home netwo
 
 ## What it can do
 
-33 tools, in five groups (34 with the optional `simulate_schedule`).
+35 tools, in six groups (36 with the optional `simulate_schedule`).
 
 ### Devices and rooms
 
@@ -44,6 +44,15 @@ Creating and changing advanced flows is safe by default. Every flow is checked a
 | `create_variable` | Make a new variable |
 | `set_variable` | Change a variable's value |
 | `delete_variable` | Delete a variable (exact name needed; refused while a flow or schedule uses it) |
+
+### Dashboards
+
+| Tool | What it does |
+|---|---|
+| `get_dashboards` | List your dashboards, or read one in full |
+| `update_dashboard` | Rename a dashboard, or add, move, change and remove its widgets |
+
+`update_dashboard` only **validates** until Claude sets `dry_run=false`, and tells you which widgets would be added or removed. Before a real change it saves the old dashboard in `ref/dashboards/`; to go back, ask Claude to put that file's `name` and `columns` back. Homey itself doesn't check widget settings, so look at the dashboard after a change. Creating and deleting dashboards is done in the Homey app.
 
 ### Schedules (beta)
 
@@ -90,6 +99,7 @@ Which devices used the most energy this week?
 Show me the temperature in the bathroom over the last 24 hours.
 Which flows are broken?
 Make an advanced flow that turns on the hallway light when motion is detected after sunset. Leave it disabled.
+Put the battery widget at the top of my Home dashboard.
 Which schedules do I have?
 Make a schedule that keeps the living room lights at 60% on weekdays from sunset until 23:00.
 ```
@@ -283,7 +293,7 @@ Set both back to `false` to use your real Homey. Restart Claude after every chan
 | `uv: command not found` | Open a new terminal after installing uv. In Claude Desktop, use the full path from `which uv` / `where uv`. |
 | `homey` doesn't show up in Claude Desktop | Usually a JSON typo (a missing comma or quote) or a wrong path. Fix it, then fully quit and restart Claude. |
 | Claude says it works, but the data looks fake | `DEMO_MODE` is still `true` in `.env`. |
-| `lacks the homey.schedule scope` (or `homey.logic`) | Your API key is older than these features. Create a new key with all scopes and put it in `.env`. |
+| `lacks the homey.schedule scope` (or `homey.logic`, `homey.dashboard`) | Your API key is older than these features. Create a new key with all scopes and put it in `.env`. |
 | `Schedules are not available on this Homey` | Update the Homey to firmware 13.5.5 or newer. |
 
 Logs:
