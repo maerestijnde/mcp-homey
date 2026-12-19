@@ -94,9 +94,9 @@ class DeviceInsightsTools:
                     
                     response_text = f"📊 **{device['name']} - {capability.replace('_', ' ').title()}**\n\n"
                     response_text += f"📅 **Period:** {period} | **Resolution:** {resolution}\n"
-                    response_text += f"📈 **Status:** Insights logging enabled, no historical data available\n\n"
+                    response_text += "📈 **Status:** Insights logging enabled, no historical data available\n\n"
                     
-                    response_text += f"📍 **Current Values:**\n"
+                    response_text += "📍 **Current Values:**\n"
                     if current_value is not None:
                         if isinstance(current_value, bool):
                             response_text += f"• Live value: {'On' if current_value else 'Off'}\n"
@@ -109,10 +109,10 @@ class DeviceInsightsTools:
                         else:
                             response_text += f"• Last logged: {last_value} {units}\n"
                     
-                    response_text += f"\n💡 **Note:** This device has insights logging enabled, but no historical entries are available for the requested period. This could mean:\n"
-                    response_text += f"• Data retention period has expired\n"
-                    response_text += f"• Logging was recently enabled\n"
-                    response_text += f"• No data points were recorded in the selected timeframe\n"
+                    response_text += "\n💡 **Note:** This device has insights logging enabled, but no historical entries are available for the requested period. This could mean:\n"
+                    response_text += "• Data retention period has expired\n"
+                    response_text += "• Logging was recently enabled\n"
+                    response_text += "• No data points were recorded in the selected timeframe\n"
                     
                     return [TextContent(type="text", text=response_text)]
                 
@@ -125,9 +125,9 @@ class DeviceInsightsTools:
                 
                 response_text = f"📊 **{device['name']} - {capability.replace('_', ' ').title()}**\n\n"
                 response_text += f"📅 **Period:** {period} | **Resolution:** {resolution}\n"
-                response_text += f"📈 **Status:** Insights logging detected, historical data not accessible\n\n"
+                response_text += "📈 **Status:** Insights logging detected, historical data not accessible\n\n"
                 
-                response_text += f"📍 **Current Values:**\n"
+                response_text += "📍 **Current Values:**\n"
                 if current_value is not None:
                     if isinstance(current_value, bool):
                         response_text += f"• Live value: {'On' if current_value else 'Off'}\n"
@@ -140,7 +140,7 @@ class DeviceInsightsTools:
                     else:
                         response_text += f"• Last insights value: {last_value} {units}\n"
                 
-                response_text += f"\n💡 **Note:** While insights logging is enabled for this device, historical data entries are not accessible through the API. You can view historical charts in the Homey Web App under Insights."
+                response_text += "\n💡 **Note:** While insights logging is enabled for this device, historical data entries are not accessible through the API. You can view historical charts in the Homey Web App under Insights."
                 
                 return [TextContent(type="text", text=response_text)]
 
@@ -158,7 +158,7 @@ class DeviceInsightsTools:
                     false_count = len(values) - true_count
                     true_percentage = (true_count / len(values)) * 100
                     
-                    response_text += f"🔘 **State Analysis:**\n"
+                    response_text += "🔘 **State Analysis:**\n"
                     response_text += f"• On/True: {true_count} times ({true_percentage:.1f}%)\n"
                     response_text += f"• Off/False: {false_count} times ({100-true_percentage:.1f}%)\n"
                     response_text += f"• Current: {'On' if entries[-1]['v'] else 'Off'}\n"
@@ -174,7 +174,7 @@ class DeviceInsightsTools:
                     units = matching_log.get("units", "")
                     decimals = matching_log.get("decimals", 1)
                     
-                    response_text += f"📈 **Statistics:**\n"
+                    response_text += "📈 **Statistics:**\n"
                     response_text += f"• Average: {avg_val:.{decimals}f} {units}\n"
                     response_text += f"• Minimum: {min_val:.{decimals}f} {units}\n"
                     response_text += f"• Maximum: {max_val:.{decimals}f} {units}\n"
@@ -183,7 +183,7 @@ class DeviceInsightsTools:
                 # Add recent trend (last 5 entries)
                 if len(entries) >= 5:
                     recent_entries = entries[-5:]
-                    response_text += f"\n📉 **Recent Values:**\n"
+                    response_text += "\n📉 **Recent Values:**\n"
                     for entry in reversed(recent_entries):
                         timestamp = datetime.fromisoformat(entry["t"].replace("Z", "+00:00"))
                         time_str = timestamp.strftime("%H:%M")

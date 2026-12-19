@@ -51,7 +51,6 @@ class ZoneManagementTools:
             if parent_zones:
                 response_text += "📍 **Main Zones:**\n"
                 for zone in parent_zones:
-                    icon = zone.get("icon", "📍")
                     name = zone.get("name", "Unknown")
                     zone_id = zone.get("id")
                     status = "✅" if zone.get("active") else "❌"
@@ -62,7 +61,6 @@ class ZoneManagementTools:
             if sub_zones:
                 response_text += "📂 **Sub-zones:**\n"
                 for zone in sub_zones:
-                    icon = zone.get("icon", "📂")
                     name = zone.get("name", "Unknown")
                     zone_id = zone.get("id")
                     parent_id = zone.get("parent")

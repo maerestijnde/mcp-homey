@@ -245,7 +245,7 @@ class InsightsAPI:
                         # Check if this looks like storage info
                         if isinstance(data, dict) and any(key in data for key in ["used", "total", "storage", "size"]):
                             return data
-                except:
+                except Exception:
                     continue
             
             # If no storage endpoint works, return estimated info based on logs

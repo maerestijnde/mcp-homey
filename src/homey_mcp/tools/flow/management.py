@@ -134,7 +134,7 @@ class FlowManagementTools:
                             "folder": flow.get("folder"),
                         }
                         all_flows.append(flow_info)
-                except Exception as e:
+                except Exception:
                     if flow_type == "basic":
                         raise
                     # If fetching all, continue even if basic flows fail
@@ -155,7 +155,7 @@ class FlowManagementTools:
                             "cards_count": len(flow.get("cards", {}))
                         }
                         all_flows.append(flow_info)
-                except Exception as e:
+                except Exception:
                     if flow_type == "advanced":
                         raise
                     # If fetching all, continue even if advanced flows fail
@@ -189,11 +189,11 @@ class FlowManagementTools:
                 try:
                     flow = await self.homey_client.get_flow(flow_id)
                     actual_type = "basic"
-                except:
+                except Exception:
                     try:
                         flow = await self.homey_client.get_advanced_flow(flow_id)
                         actual_type = "advanced"
-                    except:
+                    except Exception:
                         return [TextContent(type="text", text=f"❌ Flow {flow_id} not found in basic or advanced flows")]
             elif flow_type == "basic":
                 flow = await self.homey_client.get_flow(flow_id)
@@ -232,19 +232,19 @@ class FlowManagementTools:
                     flow_name = flow.get("name", flow_id)
                     success = await self.homey_client.trigger_flow(flow_id)
                     actual_type = "basic"
-                except:
+                except Exception:
                     try:
                         flow = await self.homey_client.get_advanced_flow(flow_id)
                         flow_name = flow.get("name", flow_id)
                         success = await self.homey_client.trigger_advanced_flow(flow_id)
                         actual_type = "advanced"
-                    except:
+                    except Exception:
                         return [TextContent(type="text", text=f"❌ Flow {flow_id} not found in basic or advanced flows")]
             elif flow_type == "basic":
                 try:
                     flow = await self.homey_client.get_flow(flow_id)
                     flow_name = flow.get("name", flow_id)
-                except:
+                except Exception:
                     pass
                 success = await self.homey_client.trigger_flow(flow_id)
                 actual_type = "basic"
@@ -252,7 +252,7 @@ class FlowManagementTools:
                 try:
                     flow = await self.homey_client.get_advanced_flow(flow_id)
                     flow_name = flow.get("name", flow_id)
-                except:
+                except Exception:
                     pass
                 success = await self.homey_client.trigger_advanced_flow(flow_id)
                 actual_type = "advanced"
@@ -273,7 +273,7 @@ class FlowManagementTools:
             device_id = arguments.get("device_id")
             capability_type = arguments.get("capability_type", "all")
 
-            response_text = f"🔍 **Loading Device Flow Capabilities**\n\n"
+            response_text = "🔍 **Loading Device Flow Capabilities**\n\n"
 
             # Load devices first
             devices = await self.homey_client.get_devices()
@@ -580,7 +580,7 @@ class FlowManagementTools:
 
             result = await self.homey_client.run_flow_card_action(uri, action_id, args)
             
-            response_text = f"🧪 **Flow Action Test Results**\n\n"
+            response_text = "🧪 **Flow Action Test Results**\n\n"
             response_text += f"• Action: {uri}:{action_id}\n"
             response_text += f"• Success: {'✅' if result.get('success') else '❌'}\n"
             

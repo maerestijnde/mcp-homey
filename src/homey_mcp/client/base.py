@@ -1,4 +1,3 @@
-import asyncio
 import logging
 from typing import Any, Dict, List, Optional
 
@@ -51,7 +50,7 @@ class HomeyAPIClient:
             return
 
         headers = {
-            "Authorization": f"Bearer {self.config.homey_local_token}",
+            "Authorization": f"Bearer {self.config.homey_local_token.get_secret_value()}",
             "Content-Type": "application/json",
         }
 
@@ -94,31 +93,7 @@ class HomeyAPIClient:
     async def get_device(self, device_id: str) -> Dict[str, Any]:
         return await self.devices.get_device(device_id)
 
-    async def get_zones(self) -> Dict[str, Any]:
-        """Get all zones by extracting them from devices."""
-        devices = await self.get_devices()
-        zones = {}
-        
-        for device_id, device in devices.items():
-            zone_id = device.get("zone")
-            zone_name = device.get("zoneName")
-            
-            if zone_id and zone_name and zone_id not in zones:
-                zones[zone_id] = {
-                    "id": zone_id,
-                    "name": zone_name
-                }
-        
-        return zones
-
-    async def get_zone(self, zone_id: str) -> Dict[str, Any]:
-        """Get specific zone by ID."""
-        zones = await self.get_zones()
-        if zone_id not in zones:
-            raise ValueError(f"Zone {zone_id} not found")
-        return zones[zone_id]
-
-    async def find_zone_by_name(self, zone_name: str) -> Dict[str, Any]:
+    async def find_zone_by_name(self, zone_name: str) -> Optional[Dict[str, Any]]:
         """Find zone by name (partial match)."""
         zones = await self.get_zones()
         zone_name_lower = zone_name.lower()
@@ -143,18 +118,6 @@ class HomeyAPIClient:
 
     async def trigger_flow(self, flow_id: str) -> bool:
         return await self.flows.trigger_flow(flow_id)
-
-    async def create_flow(self, flow_data: Dict[str, Any]) -> Dict[str, Any]:
-        return await self.flows.create_flow(flow_data)
-
-    async def update_flow(self, flow_id: str, **kwargs) -> Dict[str, Any]:
-        return await self.flows.update_flow(flow_id, **kwargs)
-
-    async def delete_flow(self, flow_id: str) -> bool:
-        return await self.flows.delete_flow(flow_id)
-
-    async def test_flow(self, flow_data: Dict[str, Any], tokens: Dict[str, Any] = None) -> Dict[str, Any]:
-        return await self.flows.test_flow(flow_data, tokens)
 
     # ================== ADVANCED FLOWS ==================
     async def get_advanced_flows(self) -> Dict[str, Any]:
@@ -181,9 +144,6 @@ class HomeyAPIClient:
 
     async def get_flow_folder(self, folder_id: str) -> Dict[str, Any]:
         return await self.flows.get_flow_folder(folder_id)
-
-    async def create_flow_folder(self, name: str, parent: str = None) -> Dict[str, Any]:
-        return await self.flows.create_flow_folder(name, parent)
 
     # ================== FLOW CARDS ==================
     async def get_flow_card_triggers(self) -> Dict[str, Any]:

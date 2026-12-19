@@ -1,5 +1,5 @@
 import logging
-from datetime import datetime, timedelta
+from datetime import datetime
 from typing import Any, Dict, List
 
 from mcp.types import TextContent, Tool
@@ -97,7 +97,7 @@ class LiveInsightsTools:
                         avg_temp = sum(temp_values) / len(temp_values)
                         response_text += f"🌡️ **Avg Temperature:** {avg_temp:.1f}°C ({len(temp_values)} sensors)\n"
                     else:
-                        response_text += f"🌡️ **Avg Temperature:** No sensors found\n"
+                        response_text += "🌡️ **Avg Temperature:** No sensors found\n"
                 
                 elif metric == "humidity_avg":
                     # Average humidity from all humidity sensors
@@ -113,7 +113,7 @@ class LiveInsightsTools:
                         avg_humidity = sum(humidity_values) / len(humidity_values)
                         response_text += f"💧 **Avg Humidity:** {avg_humidity:.1f}% ({len(humidity_values)} sensors)\n"
                     else:
-                        response_text += f"💧 **Avg Humidity:** No sensors found\n"
+                        response_text += "💧 **Avg Humidity:** No sensors found\n"
                 
                 elif metric == "online_devices":
                     response_text += f"📶 **Online Devices:** {online_devices}/{total_devices}\n"
@@ -157,7 +157,7 @@ class LiveInsightsTools:
                     if energy_devices > 0:
                         response_text += f"🔋 **Energy Today:** {total_energy_today:.1f} kWh ({energy_devices} meters)\n"
                     else:
-                        response_text += f"🔋 **Energy Today:** No energy meters found\n"
+                        response_text += "🔋 **Energy Today:** No energy meters found\n"
             
             # Add storage info if available
             try:
@@ -171,7 +171,7 @@ class LiveInsightsTools:
             except Exception as e:
                 logger.debug(f"Could not get storage info: {e}")
             
-            response_text += f"\n🔄 *Real-time data from Homey Pro*"
+            response_text += "\n🔄 *Real-time data from Homey Pro*"
             
             return [TextContent(type="text", text=response_text)]
 

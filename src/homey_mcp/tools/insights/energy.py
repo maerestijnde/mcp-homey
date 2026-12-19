@@ -83,24 +83,24 @@ class EnergyInsightsTools:
 
             if "electricity" in result:
                 elec = result["electricity"]
-                response_text += f"⚡ **Electricity:**\n"
+                response_text += "⚡ **Electricity:**\n"
                 response_text += f"  • Consumed: {elec.get('consumed', 0)} kWh\n"
                 response_text += f"  • Produced: {elec.get('produced', 0)} kWh\n"
                 response_text += f"  • Cost: €{elec.get('cost', 0)}\n\n"
 
             if "gas" in result:
                 gas = result["gas"]
-                response_text += f"🔥 **Gas:**\n"
+                response_text += "🔥 **Gas:**\n"
                 response_text += f"  • Consumed: {gas.get('consumed', 0)} m³\n"
                 response_text += f"  • Cost: €{gas.get('cost', 0)}\n\n"
 
             if "water" in result:
                 water = result["water"]
-                response_text += f"💧 **Water:**\n"
+                response_text += "💧 **Water:**\n"
                 response_text += f"  • Consumed: {water.get('consumed', 0)} L\n"
                 response_text += f"  • Cost: €{water.get('cost', 0)}\n"
 
-            response_text += f"\n🔄 *Data from Homey Energy Manager*"
+            response_text += "\n🔄 *Data from Homey Energy Manager*"
 
             return [TextContent(type="text", text=response_text)]
 
@@ -117,7 +117,7 @@ class EnergyInsightsTools:
 
             if "electricity" in result:
                 elec = result["electricity"]
-                response_text += f"⚡ **Electricity:**\n"
+                response_text += "⚡ **Electricity:**\n"
                 response_text += f"  • Consumed: {elec.get('consumed', 0):,.1f} kWh\n"
                 response_text += f"  • Produced: {elec.get('produced', 0):,.1f} kWh\n"
                 response_text += f"  • Cost: €{elec.get('cost', 0):,.2f}\n"
@@ -131,7 +131,7 @@ class EnergyInsightsTools:
 
             if "gas" in result:
                 gas = result["gas"]
-                response_text += f"🔥 **Gas:**\n"
+                response_text += "🔥 **Gas:**\n"
                 response_text += f"  • Consumed: {gas.get('consumed', 0):,.1f} m³\n"
                 response_text += f"  • Cost: €{gas.get('cost', 0):,.2f}\n"
 
@@ -144,7 +144,7 @@ class EnergyInsightsTools:
 
             if "water" in result:
                 water = result["water"]
-                response_text += f"💧 **Water:**\n"
+                response_text += "💧 **Water:**\n"
                 response_text += f"  • Consumed: {water.get('consumed', 0):,.0f} L\n"
                 response_text += f"  • Cost: €{water.get('cost', 0):,.2f}\n"
 
@@ -154,7 +154,7 @@ class EnergyInsightsTools:
                     monthly_avg = consumed / 12
                     response_text += f"  • Monthly average: {monthly_avg:,.0f} L\n"
 
-            response_text += f"\n🔄 *Data from Homey Energy Manager*"
+            response_text += "\n🔄 *Data from Homey Energy Manager*"
 
             return [TextContent(type="text", text=response_text)]
 
@@ -169,7 +169,6 @@ class EnergyInsightsTools:
             
             # Get current energy state and currency
             try:
-                energy_state = await self.homey_client.get_energy_state()
                 currency_info = await self.homey_client.get_energy_currency()
                 currency = currency_info.get("symbol", "€")
             except Exception as e:
@@ -180,14 +179,14 @@ class EnergyInsightsTools:
             try:
                 live_report = await self.homey_client.get_energy_live_report()
                 
-                response_text += f"⚡ **Current Power Usage:**\n"
+                response_text += "⚡ **Current Power Usage:**\n"
                 if "electricity" in live_report:
                     total_power = live_report["electricity"].get("total", 0)
                     response_text += f"• Total: {total_power}W\n"
                     
                     devices = live_report["electricity"].get("devices", [])
                     if devices and group_by == "device":
-                        response_text += f"• Top consumers:\n"
+                        response_text += "• Top consumers:\n"
                         for i, device in enumerate(devices[:5]):
                             name = device.get("name", "Unknown")
                             power = device.get("value", 0)
@@ -215,7 +214,7 @@ class EnergyInsightsTools:
                     today = datetime.now().strftime("%Y-%m-%d")
                     report = await self.homey_client.get_energy_report_day(today)
                     
-                    response_text += f"📊 **Today's Consumption:**\n"
+                    response_text += "📊 **Today's Consumption:**\n"
                     if "electricity" in report:
                         elec = report["electricity"]
                         consumed = elec.get("consumed", 0)
@@ -246,7 +245,7 @@ class EnergyInsightsTools:
                     iso_week = f"{today.year}-W{today.isocalendar()[1]:02d}"
                     report = await self.homey_client.get_energy_report_week(iso_week)
                     
-                    response_text += f"📊 **This Week's Consumption:**\n"
+                    response_text += "📊 **This Week's Consumption:**\n"
                     if "electricity" in report:
                         elec = report["electricity"]
                         consumed = elec.get("consumed", 0)
@@ -280,7 +279,7 @@ class EnergyInsightsTools:
                     year_month = today.strftime("%Y-%m")
                     report = await self.homey_client.get_energy_report_month(year_month)
                     
-                    response_text += f"📊 **This Month's Consumption:**\n"
+                    response_text += "📊 **This Month's Consumption:**\n"
                     if "electricity" in report:
                         elec = report["electricity"]
                         consumed = elec.get("consumed", 0)
@@ -310,14 +309,14 @@ class EnergyInsightsTools:
                 
             except Exception as e:
                 logger.debug(f"Could not get energy reports: {e}")
-                response_text += f"⚠️ Historical energy reports not available\n"
+                response_text += "⚠️ Historical energy reports not available\n"
             
             # Add efficiency tips
             try:
                 live_report = await self.homey_client.get_energy_live_report()
                 current_power = live_report.get("electricity", {}).get("total", 0)
                 
-                response_text += f"\n💡 **Energy Tips:**\n"
+                response_text += "\n💡 **Energy Tips:**\n"
                 if current_power > 1500:
                     response_text += f"• High power usage ({current_power}W) - check for energy-hungry devices\n"
                 elif current_power < 300:
@@ -325,10 +324,10 @@ class EnergyInsightsTools:
                 else:
                     response_text += f"• Moderate power usage ({current_power}W) - room for improvement\n"
                 
-            except:
+            except Exception:
                 pass
             
-            response_text += f"\n🔄 *Real-time data from Homey Energy Manager*"
+            response_text += "\n🔄 *Real-time data from Homey Energy Manager*"
             
             return [TextContent(type="text", text=response_text)]
 

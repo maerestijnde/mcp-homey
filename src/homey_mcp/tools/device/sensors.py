@@ -41,7 +41,7 @@ class SensorTools:
             # Get all zones to support both name and UUID lookup
             try:
                 zones = await self.homey_client.get_zones()
-            except:
+            except Exception:
                 zones = {}
 
             # Determine if input is UUID or name

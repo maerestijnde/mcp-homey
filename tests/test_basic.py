@@ -1,4 +1,3 @@
-import asyncio
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -56,7 +55,7 @@ def test_config_creation():
     config = HomeyMCPConfig(homey_local_address="192.168.1.100", homey_local_token="test-token")
 
     assert config.homey_local_address == "192.168.1.100"
-    assert config.homey_local_token == "test-token"
+    assert config.homey_local_token.get_secret_value() == "test-token"
     assert config.log_level == "DEBUG"  # waarde uit .env file
 
 

@@ -128,48 +128,6 @@ class DeviceControlTools:
         except Exception as e:
             return [TextContent(type="text", text=f"❌ Error getting devices: {str(e)}")]
 
-    async def handle_get_zones(self, arguments: Dict[str, Any]) -> List[TextContent]:
-        """Handler for get_zones tool."""
-        try:
-            zones = await self.homey_client.get_zones()
-
-            zone_list = []
-            for zone_id, zone in zones.items():
-                zone_info = {
-                    "id": zone_id,
-                    "name": zone.get("name"),
-                    "parent": zone.get("parent"),
-                    "icon": zone.get("icon"),
-                    "active": zone.get("active", True),
-                }
-                zone_list.append(zone_info)
-
-            # Add device count for each zone
-            for zone_info in zone_list:
-                try:
-                    zone_devices = await self.homey_client.get_zone_devices(zone_info["id"])
-                    zone_info["device_count"] = len(zone_devices)
-                    
-                    # Add device classes summary
-                    device_classes = {}
-                    for device in zone_devices:
-                        device_class = device.get("class", "unknown")
-                        device_classes[device_class] = device_classes.get(device_class, 0) + 1
-                    zone_info["device_classes"] = device_classes
-                except:
-                    zone_info["device_count"] = 0
-                    zone_info["device_classes"] = {}
-
-            return [
-                TextContent(
-                    type="text",
-                    text=f"Found {len(zone_list)} zones:\n\n"
-                    + json.dumps(zone_list, indent=2, ensure_ascii=False),
-                )
-            ]
-        except Exception as e:
-            return [TextContent(type="text", text=f"❌ Error getting zones: {str(e)}")]
-
     async def handle_control_device(self, arguments: Dict[str, Any]) -> List[TextContent]:
         """Handler for control_device tool."""
         try:
@@ -326,7 +284,7 @@ class DeviceControlTools:
                          json.dumps(matching_devices, indent=2, ensure_ascii=False)
                 )]
             else:
-                return [TextContent(type="text", text=f"No devices found matching the criteria")]
+                return [TextContent(type="text", text="No devices found matching the criteria")]
 
         except Exception as e:
             return [TextContent(type="text", text=f"❌ Error searching devices: {str(e)}")]

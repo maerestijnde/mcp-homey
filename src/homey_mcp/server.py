@@ -1,8 +1,6 @@
-import asyncio
 import logging
 
 from mcp.server.fastmcp import FastMCP
-from mcp.types import TextContent, Tool
 
 from .config import get_config
 from .client import HomeyAPIClient
@@ -34,9 +32,8 @@ async def initialize_server():
 
     # Setup configuration
     config = get_config()
-    logger.info(f"📋 Configuration loaded:")
+    logger.info("📋 Configuration loaded:")
     logger.info(f"   - Homey IP: {config.homey_local_address}")
-    logger.info(f"   - Token: {config.homey_local_token[:20]}...")
     logger.info(f"   - Offline mode: {config.offline_mode}")
     logger.info(f"   - Demo mode: {config.demo_mode}")
 
@@ -45,7 +42,7 @@ async def initialize_server():
 
     try:
         await homey_client.connect()
-    except Exception as e:
+    except Exception:
         if config.offline_mode or config.demo_mode:
             logger.warning("⚠️  Homey connection failed, but demo/offline mode active")
         else:

@@ -25,7 +25,7 @@ src_path = Path(__file__).parent.parent
 if str(src_path) not in sys.path:
     sys.path.insert(0, str(src_path))
 
-from homey_mcp.server import main
+from homey_mcp.server import main  # noqa: E402 - logging must be configured before server modules import
 
 
 async def run_server():

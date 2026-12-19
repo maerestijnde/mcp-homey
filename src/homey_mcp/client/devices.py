@@ -1,5 +1,6 @@
 import logging
 import time
+from urllib.parse import quote
 from typing import Any, Dict
 
 logger = logging.getLogger(__name__)
@@ -134,7 +135,7 @@ class DeviceAPI:
                 raise ValueError(f"Device {device_id} not found")
             return devices[device_id]
 
-        response = await self.client.session.get(f"/api/manager/devices/device/{device_id}")
+        response = await self.client.session.get(f"/api/manager/devices/device/{quote(device_id, safe='')}")
         if response.status_code == 404:
             raise ValueError(f"Device {device_id} not found")
         response.raise_for_status()
@@ -167,7 +168,7 @@ class DeviceAPI:
                     return True, True, ""
                 elif isinstance(value, str) and value.lower() in ["false", "0", "off", "no"]:
                     return True, False, ""
-                elif isinstance(value, int):
+                elif isinstance(value, int) and value in (0, 1):
                     return True, bool(value), ""
             return False, value, f"Capability {capability} expects boolean value"
         
@@ -195,7 +196,7 @@ class DeviceAPI:
                 else:
                     return False, value, f"Temperature {temp}°C seems unrealistic"
             except (ValueError, TypeError):
-                return False, value, f"Temperature must be numeric"
+                return False, value, "Temperature must be numeric"
         
         # Power/energy capabilities
         if capability in ["measure_power", "meter_power", "measure_voltage", "measure_current"]:
@@ -245,10 +246,9 @@ class DeviceAPI:
             )
             return True
 
+        endpoint = f"/api/manager/devices/device/{quote(device_id, safe='')}/capability/{quote(capability, safe='')}/"
+        payload = {"value": converted_value}
         try:
-            # MOST IMPORTANT FIX: Correct endpoint format with trailing slash
-            endpoint = f"/api/manager/devices/device/{device_id}/capability/{capability}/"
-            payload = {"value": converted_value}  # Use validated value!
 
             # CRITICAL FIX: Use PUT instead of POST!
             response = await self.client.session.put(endpoint, json=payload)

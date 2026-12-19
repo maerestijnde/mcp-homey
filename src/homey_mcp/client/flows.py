@@ -1,10 +1,10 @@
 import logging
 import time
 import uuid
-from typing import Any, Dict, Optional, List, Union
-from datetime import datetime
+from typing import Any, Dict, List
 
 import httpx
+from urllib.parse import quote
 
 logger = logging.getLogger(__name__)
 
@@ -206,7 +206,7 @@ class FlowAPI:
             return flows[flow_id]
 
         try:
-            response = await self.client.session.get(f"/api/manager/flow/flow/{flow_id}")
+            response = await self.client.session.get(f"/api/manager/flow/flow/{quote(flow_id, safe='')}")
             response.raise_for_status()
             flow_data = response.json()
 
@@ -235,7 +235,7 @@ class FlowAPI:
 
         try:
             # CORRECT endpoint according to API docs
-            response = await self.client.session.post(f"/api/manager/flow/flow/{flow_id}/trigger")
+            response = await self.client.session.post(f"/api/manager/flow/flow/{quote(flow_id, safe='')}/trigger")
             response.raise_for_status()
             logger.info(f"✅ Flow {flow_id} triggered successfully")
             return True
@@ -346,7 +346,7 @@ class FlowAPI:
             return flows[flow_id]
 
         try:
-            response = await self.client.session.get(f"/api/manager/flow/advancedflow/{flow_id}")
+            response = await self.client.session.get(f"/api/manager/flow/advancedflow/{quote(flow_id, safe='')}")
             response.raise_for_status()
             return response.json()
 
@@ -369,7 +369,7 @@ class FlowAPI:
             return True
 
         try:
-            response = await self.client.session.post(f"/api/manager/flow/advancedflow/{flow_id}/trigger")
+            response = await self.client.session.post(f"/api/manager/flow/advancedflow/{quote(flow_id, safe='')}/trigger")
             response.raise_for_status()
             logger.info(f"✅ Advanced flow {flow_id} triggered")
             return True
@@ -420,14 +420,14 @@ class FlowAPI:
         if dry_run:
             return {"dry_run": True, "payload": flow}
 
-        response = await self.client.session.put(f"/api/manager/flow/advancedflow/{flow_id}", json=flow)
+        response = await self.client.session.put(f"/api/manager/flow/advancedflow/{quote(flow_id, safe='')}", json=flow)
         self._raise_for_flow_error(response)
         return response.json()
 
     async def delete_advanced_flow(self, flow_id: str) -> bool:
         """Delete an advanced flow."""
         self._refuse_in_demo()
-        response = await self.client.session.delete(f"/api/manager/flow/advancedflow/{flow_id}")
+        response = await self.client.session.delete(f"/api/manager/flow/advancedflow/{quote(flow_id, safe='')}")
         if response.status_code == 404:
             raise ValueError(f"Advanced flow {flow_id} not found")
         response.raise_for_status()
@@ -495,7 +495,7 @@ class FlowAPI:
             return folders[folder_id]
 
         try:
-            response = await self.client.session.get(f"/api/manager/flow/flowfolder/{folder_id}")
+            response = await self.client.session.get(f"/api/manager/flow/flowfolder/{quote(folder_id, safe='')}")
             response.raise_for_status()
             return response.json()
         except httpx.HTTPStatusError as e:
@@ -770,9 +770,8 @@ class FlowAPI:
             }
 
             # Fix endpoint format - encode URI properly
-            import urllib.parse
-            encoded_uri = urllib.parse.quote(uri, safe='')
-            endpoint = f"/api/manager/flow/flowcardaction/{encoded_uri}/{action_id}/run"
+            encoded_uri = quote(uri, safe='')
+            endpoint = f"/api/manager/flow/flowcardaction/{encoded_uri}/{quote(action_id, safe='')}/run"
             response = await self.client.session.post(endpoint, json=payload)
             response.raise_for_status()
             logger.info(f"✅ Flow action {uri}:{action_id} executed")
