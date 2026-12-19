@@ -181,9 +181,6 @@ class FlowManagementTools:
             flow_id = arguments["flow_id"]
             flow_type = arguments.get("flow_type", "auto")
 
-            flow = None
-            actual_type = None
-
             if flow_type == "auto":
                 # Try basic first, then advanced
                 try:
@@ -201,6 +198,8 @@ class FlowManagementTools:
             elif flow_type == "advanced":
                 flow = await self.homey_client.get_advanced_flow(flow_id)
                 actual_type = "advanced"
+            else:
+                return [TextContent(type="text", text=f"❌ Unknown flow_type {flow_type!r}: use auto, basic or advanced")]
 
             return [
                 TextContent(
@@ -222,8 +221,6 @@ class FlowManagementTools:
             flow_type = arguments.get("flow_type", "auto")
 
             flow_name = flow_id
-            actual_type = None
-            success = False
 
             if flow_type == "auto":
                 # Try basic first, then advanced
@@ -256,6 +253,8 @@ class FlowManagementTools:
                     pass
                 success = await self.homey_client.trigger_advanced_flow(flow_id)
                 actual_type = "advanced"
+            else:
+                return [TextContent(type="text", text=f"❌ Unknown flow_type {flow_type!r}: use auto, basic or advanced")]
 
             if success:
                 return [TextContent(type="text", text=f"✅ {actual_type.title()} flow '{flow_name}' triggered successfully")]

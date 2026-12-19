@@ -1,6 +1,6 @@
 import logging
 from datetime import datetime
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 from mcp.types import TextContent, Tool
 
@@ -73,7 +73,7 @@ class EnergyInsightsTools:
         except Exception as e:
             return [TextContent(type="text", text=f"❌ Error getting energy data: {str(e)}")]
 
-    async def _handle_hourly_report(self, date_hour: str, cache: str = None) -> List[TextContent]:
+    async def _handle_hourly_report(self, date_hour: str, cache: Optional[str] = None) -> List[TextContent]:
         """Handle specific hourly energy report."""
         try:
             result = await self.homey_client.get_energy_report_hour(date_hour, cache)
@@ -107,7 +107,7 @@ class EnergyInsightsTools:
         except Exception as e:
             return [TextContent(type="text", text=f"❌ Error getting hourly energy report: {str(e)}")]
 
-    async def _handle_yearly_report(self, year: str, cache: str = None) -> List[TextContent]:
+    async def _handle_yearly_report(self, year: str, cache: Optional[str] = None) -> List[TextContent]:
         """Handle specific yearly energy report."""
         try:
             result = await self.homey_client.get_energy_report_year(year, cache)

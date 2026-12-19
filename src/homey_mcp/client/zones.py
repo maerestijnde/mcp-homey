@@ -114,26 +114,6 @@ class ZonesAPI:
         
         return zones[zone_id]
 
-    def find_zone_by_name(self, zones: Dict[str, Any], zone_name: str) -> tuple[str, Dict[str, Any]]:
-        """
-        Find zone by name (case-insensitive).
-        
-        Returns:
-            (zone_id, zone_data) or (None, None) if not found
-        """
-        zone_name_lower = zone_name.lower()
-        
-        for zone_id, zone_data in zones.items():
-            if zone_data.get("name", "").lower() == zone_name_lower:
-                return zone_id, zone_data
-        
-        # Try partial matching
-        for zone_id, zone_data in zones.items():
-            if zone_name_lower in zone_data.get("name", "").lower():
-                return zone_id, zone_data
-        
-        return None, None
-
     def invalidate_cache(self):
         """Invalidate zones cache."""
         self._zone_cache = {}

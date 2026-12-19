@@ -1,7 +1,7 @@
 import logging
 import time
 import uuid
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 import httpx
 from urllib.parse import quote
@@ -52,7 +52,7 @@ def validate_advanced_flow(flow: Dict[str, Any], catalog: Dict[str, Dict[str, An
             errors.append(f"{where}: x and y must be numbers")
 
         if ctype in CATALOG_CARD_TYPES:
-            kinds = catalog.get(card.get("id"))
+            kinds = catalog.get(card.get("id", ""))
             known = (kinds or {}).get(ctype)
             if not kinds:
                 errors.append(f"{where}: no {ctype} card with id {card.get('id')!r} (use the full id from get_flow_cards)")
@@ -750,8 +750,8 @@ class FlowAPI:
             logger.error(f"Error getting flow state: {e}")
             raise
 
-    async def run_flow_card_action(self, uri: str, action_id: str, args: Dict[str, Any] = None,
-                                tokens: Dict[str, Any] = None) -> Dict[str, Any]:
+    async def run_flow_card_action(self, uri: str, action_id: str, args: Optional[Dict[str, Any]] = None,
+                                tokens: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         """Run a specific flow card action for testing."""
         if self.client.config.offline_mode or self.client.config.demo_mode:
             logger.info(f"Demo mode: Action {uri}:{action_id} would be executed with args {args}")

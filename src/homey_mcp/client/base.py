@@ -146,21 +146,21 @@ class HomeyAPIClient:
         return await self.flows.get_flow_folder(folder_id)
 
     # ================== FLOW CARDS ==================
-    async def get_flow_card_triggers(self) -> Dict[str, Any]:
+    async def get_flow_card_triggers(self) -> List[Dict[str, Any]]:
         return await self.flows.get_flow_card_triggers()
 
-    async def get_flow_card_conditions(self) -> Dict[str, Any]:
+    async def get_flow_card_conditions(self) -> List[Dict[str, Any]]:
         return await self.flows.get_flow_card_conditions()
 
-    async def get_flow_card_actions(self) -> Dict[str, Any]:
+    async def get_flow_card_actions(self) -> List[Dict[str, Any]]:
         return await self.flows.get_flow_card_actions()
 
     # ================== FLOW UTILITIES ==================
     async def get_flow_state(self) -> Dict[str, Any]:
         return await self.flows.get_flow_state()
 
-    async def run_flow_card_action(self, uri: str, action_id: str, args: Dict[str, Any] = None, 
-                                  tokens: Dict[str, Any] = None) -> Dict[str, Any]:
+    async def run_flow_card_action(self, uri: str, action_id: str, args: Optional[Dict[str, Any]] = None, 
+                                  tokens: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         return await self.flows.run_flow_card_action(uri, action_id, args, tokens)
 
     async def get_insights_logs(self) -> Dict[str, Any]:
@@ -217,6 +217,9 @@ class HomeyAPIClient:
         if self.config.offline_mode or self.config.demo_mode:
             return {"demo_mode": True}
         
+        if self.session is None:
+            raise RuntimeError("Not connected to Homey: call connect() first")
+
         results = {}
         test_endpoints = [
             "/api/manager/system",

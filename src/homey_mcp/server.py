@@ -1,4 +1,5 @@
 import logging
+from typing import Any
 
 from mcp.server.fastmcp import FastMCP
 
@@ -13,14 +14,14 @@ logger = logging.getLogger(__name__)
 # Create FastMCP server instance
 mcp = FastMCP("Homey Integration Server")
 
-# Global variables for tools
-homey_client = None
-device_tools = None
-flow_tools = None
-insights_tools = None
-logic_tools = None
-schedule_tools = None
-dashboard_tools = None
+# Set by initialize_server() before any tool can run
+homey_client: HomeyAPIClient | None = None
+device_tools: DeviceControlTools
+flow_tools: FlowManagementTools
+insights_tools: InsightsTools
+logic_tools: LogicTools
+schedule_tools: ScheduleTools
+dashboard_tools: DashboardTools
 
 
 async def initialize_server():
@@ -111,7 +112,7 @@ async def get_device_status(device_id: str) -> str:
 
 
 @mcp.tool()
-async def find_devices_by_zone(zone_name: str, device_class: str = None) -> str:
+async def find_devices_by_zone(zone_name: str, device_class: str | None = None) -> str:
     """Find devices in a specific zone."""
     try:
         arguments = {"zone_name": zone_name}
@@ -125,10 +126,10 @@ async def find_devices_by_zone(zone_name: str, device_class: str = None) -> str:
 
 
 @mcp.tool()
-async def control_lights_in_zone(zone_name: str, action: str, brightness: int = None) -> str:
+async def control_lights_in_zone(zone_name: str, action: str, brightness: int | None = None) -> str:
     """Control all lights in a zone."""
     try:
-        arguments = {"zone_name": zone_name, "action": action}
+        arguments: dict[str, Any] = {"zone_name": zone_name, "action": action}
         if brightness is not None:
             arguments["brightness"] = brightness
         result = await device_tools.lighting.handle_control_lights_in_zone(arguments)
@@ -213,7 +214,7 @@ async def get_flow_folders() -> str:
 # ================== FLOW CARD TOOLS ==================
 
 @mcp.tool()
-async def get_flow_cards(card_type: str = "all", limit: int = 50, offset: int = 0, summary_mode: bool = False, filter_uri: str = None, search: str = None) -> str:
+async def get_flow_cards(card_type: str = "all", limit: int = 50, offset: int = 0, summary_mode: bool = False, filter_uri: str | None = None, search: str | None = None) -> str:
     """Get available flow cards (triggers, conditions, or actions) for building flows.
 
     Use `search` (text in id/title, e.g. 'webhook', 'notification', a device id) or `filter_uri`
@@ -241,7 +242,7 @@ async def get_flow_cards(card_type: str = "all", limit: int = 50, offset: int = 
 # ================== ADVANCED FLOW BUILDER TOOLS ==================
 
 @mcp.tool()
-async def create_advanced_flow(name: str, cards: dict, enabled: bool = False, folder: str = None, dry_run: bool = True) -> str:
+async def create_advanced_flow(name: str, cards: dict, enabled: bool = False, folder: str | None = None, dry_run: bool = True) -> str:
     """Create an advanced flow. Validated against the Homey's real flow cards; dry_run=true (default) only validates.
 
     `cards` is an object keyed by a fresh UUID per card. Every card needs `type`, `x`, `y`:
@@ -268,7 +269,7 @@ async def create_advanced_flow(name: str, cards: dict, enabled: bool = False, fo
 
 
 @mcp.tool()
-async def update_advanced_flow(flow_id: str, name: str = None, enabled: bool = None, cards: dict = None, folder: str = None, dry_run: bool = True) -> str:
+async def update_advanced_flow(flow_id: str, name: str | None = None, enabled: bool | None = None, cards: dict | None = None, folder: str | None = None, dry_run: bool = True) -> str:
     """Update an advanced flow. Only given fields change; `cards` replaces ALL cards, so get_flow first and send
     the full edited card set. Same card format as create_advanced_flow. dry_run=true (default) only validates."""
     try:
@@ -295,10 +296,10 @@ async def delete_advanced_flow(flow_id: str, confirm_name: str) -> str:
 # ================== FLOW TESTING TOOLS ==================
 
 @mcp.tool()
-async def run_flow_card_action(uri: str, action_id: str, args: dict = None) -> str:
+async def run_flow_card_action(uri: str, action_id: str, args: dict | None = None) -> str:
     """Test run a specific flow action."""
     try:
-        arguments = {
+        arguments: dict[str, Any] = {
             "uri": uri,
             "action_id": action_id
         }
@@ -332,10 +333,10 @@ async def get_device_insights(device_id: str, capability: str, period: str = "7d
 
 
 @mcp.tool()
-async def get_energy_data(period: str = "7d", device_filter: list = None, group_by: str = "device", cache: str = None) -> str:
+async def get_energy_data(period: str = "7d", device_filter: list | None = None, group_by: str = "device", cache: str | None = None) -> str:
     """Get energy consumption data. Supports relative periods (1d/7d/30d/1y), specific hours (YYYY-MM-DD-HH), or specific years (YYYY)."""
     try:
-        arguments = {"period": period, "group_by": group_by}
+        arguments: dict[str, Any] = {"period": period, "group_by": group_by}
         if device_filter:
             arguments["device_filter"] = device_filter
         if cache:
@@ -348,7 +349,7 @@ async def get_energy_data(period: str = "7d", device_filter: list = None, group_
 
 
 @mcp.tool()
-async def get_live_insights(metrics: list = None) -> str:
+async def get_live_insights(metrics: list | None = None) -> str:
     """Real-time dashboard data for monitoring."""
     try:
         arguments = {}
@@ -364,7 +365,7 @@ async def get_live_insights(metrics: list = None) -> str:
 # ================== LOGIC VARIABLE TOOLS ==================
 
 @mcp.tool()
-async def get_variables(type: str = None) -> str:
+async def get_variables(type: str | None = None) -> str:
     """List Homey logic variables (id, name, type, value). Optional `type` filter: boolean, number or string.
     The id is what flows, schedule logic conditions and set_variable use."""
     return (await logic_tools.handle_get_variables({"type": type}))[0].text
@@ -402,14 +403,14 @@ async def delete_variable(variable_id: str, confirm_name: str, force: bool = Fal
 # ================== DASHBOARD TOOLS ==================
 
 @mcp.tool()
-async def get_dashboards(dashboard_id: str = None) -> str:
+async def get_dashboards(dashboard_id: str | None = None) -> str:
     """List Homey dashboards (name, id, size), or with `dashboard_id` one dashboard as full JSON
     (columns with widgets). Read the full JSON before update_dashboard."""
     return (await dashboard_tools.handle_get_dashboards({"dashboard_id": dashboard_id}))[0].text
 
 
 @mcp.tool()
-async def get_dashboard_widgets(widget: str = None, setting_id: str = None, query: str = "") -> str:
+async def get_dashboard_widgets(widget: str | None = None, setting_id: str | None = None, query: str = "") -> str:
     """Find out which widgets can go on a Homey dashboard and what `data` they need.
     - no arguments: all widgets of installed apps, plus the built-in types already in use
     - widget = app widget id: its settings with allowed values, and a ready-to-edit widget with defaults
@@ -453,7 +454,7 @@ async def get_schedule(schedule_id: str) -> str:
     return (await schedule_tools.handle_get_schedule({"schedule_id": schedule_id}))[0].text
 
 
-async def get_schedule_targets(type: str = None, class_group: str = None, zone: str = None) -> str:
+async def get_schedule_targets(type: str | None = None, class_group: str | None = None, zone: str | None = None) -> str:
     """Find target URIs for a schedule: devices (homey:device:<id>) with their setable capabilities, and
     logic variables (homey:variable:<id>), plus shared default states already stored. Filters: type
     (device | variable), class_group (light | socket | fan | climate | windowcoverings), zone (name part)."""

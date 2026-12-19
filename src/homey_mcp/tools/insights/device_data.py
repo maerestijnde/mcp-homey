@@ -150,6 +150,8 @@ class DeviceInsightsTools:
             response_text += f"📈 **Data Points:** {len(entries)}\n\n"
 
             # Calculate statistics
+            units = matching_log.get("units", "")
+            decimals = matching_log.get("decimals", 1)
             values = [entry["v"] for entry in entries if entry["v"] is not None]
             if values:
                 if isinstance(values[0], bool):
@@ -170,10 +172,6 @@ class DeviceInsightsTools:
                     max_val = max(values)
                     current_val = entries[-1]["v"]
                     
-                    # Get units from log data
-                    units = matching_log.get("units", "")
-                    decimals = matching_log.get("decimals", 1)
-                    
                     response_text += "📈 **Statistics:**\n"
                     response_text += f"• Average: {avg_val:.{decimals}f} {units}\n"
                     response_text += f"• Minimum: {min_val:.{decimals}f} {units}\n"
@@ -187,7 +185,12 @@ class DeviceInsightsTools:
                     for entry in reversed(recent_entries):
                         timestamp = datetime.fromisoformat(entry["t"].replace("Z", "+00:00"))
                         time_str = timestamp.strftime("%H:%M")
-                        value_str = f"{entry['v']:.{decimals}f} {units}" if isinstance(entry['v'], (int, float)) else str(entry['v'])
+                        if isinstance(entry["v"], bool):
+                            value_str = "On" if entry["v"] else "Off"
+                        elif isinstance(entry["v"], (int, float)):
+                            value_str = f"{entry['v']:.{decimals}f} {units}"
+                        else:
+                            value_str = str(entry["v"])
                         response_text += f"• {time_str}: {value_str}\n"
 
             return [TextContent(type="text", text=response_text)]
