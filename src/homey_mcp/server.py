@@ -316,14 +316,13 @@ async def run_flow_card_action(uri: str, action_id: str, args: dict | None = Non
 # ================== INSIGHTS TOOLS ==================
 
 @mcp.tool()
-async def get_device_insights(device_id: str, capability: str, period: str = "7d", resolution: str = "1h") -> str:
-    """Get historical data for device capability over a period."""
+async def get_device_insights(device_id: str, capability: str, period: str = "7d") -> str:
+    """History of a device capability over 1h, 6h, 1d, 7d, 30d or 1y (this year). On/off values give the latest 50 changes."""
     try:
         arguments = {
             "device_id": device_id, 
             "capability": capability, 
-            "period": period, 
-            "resolution": resolution
+            "period": period
         }
         result = await insights_tools.device_data.handle_get_device_insights(arguments)
         return result[0].text if result else "No insights data found"
@@ -334,7 +333,8 @@ async def get_device_insights(device_id: str, capability: str, period: str = "7d
 
 @mcp.tool()
 async def get_energy_data(period: str = "7d", device_filter: list | None = None, group_by: str = "device", cache: str | None = None) -> str:
-    """Get energy consumption data. Supports relative periods (1d/7d/30d/1y), specific hours (YYYY-MM-DD-HH), or specific years (YYYY)."""
+    """Get energy use: 1d (today), 7d (this week), 30d (this month), 1y (this year), one hour (YYYY-MM-DD-HH, last month only)
+    or a year (YYYY). group_by: device (lists the biggest consumers) or total."""
     try:
         arguments: dict[str, Any] = {"period": period, "group_by": group_by}
         if device_filter:

@@ -119,46 +119,13 @@ class LiveInsightsTools:
                     response_text += f"📶 **Online Devices:** {online_devices}/{total_devices}\n"
                 
                 elif metric == "energy_today":
-                    # Calculate today's energy consumption from meter readings
-                    today_start = datetime.now().replace(hour=0, minute=0, second=0, microsecond=0)
-                    now = datetime.now()
-                    
-                    total_energy_today = 0.0
-                    energy_devices = 0
-                    
-                    # Get insights logs for energy meters
-                    logs = await self.homey_client.get_insights_logs()
-                    
-                    for log_id, log_data in logs.items():
-                        if log_data.get("id") == "meter_power":
-                            try:
-                                uri = log_data.get("uri", "")
-                                entries = await self.homey_client.get_insights_log_entries(
-                                    uri=uri,
-                                    log_id="meter_power",
-                                    resolution="1h",
-                                    from_timestamp=today_start.isoformat(),
-                                    to_timestamp=now.isoformat()
-                                )
-                                
-                                if len(entries) >= 2:
-                                    # Calculate consumption as difference between first and last reading
-                                    start_value = entries[0]["v"]
-                                    end_value = entries[-1]["v"]
-                                    if isinstance(start_value, (int, float)) and isinstance(end_value, (int, float)):
-                                        daily_consumption = end_value - start_value
-                                        if daily_consumption >= 0:  # Sanity check
-                                            total_energy_today += daily_consumption
-                                            energy_devices += 1
-                            except Exception as e:
-                                logger.debug(f"Error calculating daily energy for {log_id}: {e}")
-                                continue
-                    
-                    if energy_devices > 0:
-                        response_text += f"🔋 **Energy Today:** {total_energy_today:.1f} kWh ({energy_devices} meters)\n"
-                    else:
+                    report = await self.homey_client.get_energy_report_day(datetime.now().strftime("%Y-%m-%d"))
+                    imported = (report.get("electricity") or {}).get("importedPeriod")
+                    if imported is None:
                         response_text += "🔋 **Energy Today:** No energy meters found\n"
-            
+                    else:
+                        response_text += f"🔋 **Energy Today:** {imported:.1f} kWh from the grid\n"
+
             # Add storage info if available
             try:
                 storage_info = await self.homey_client.get_insights_storage_info()

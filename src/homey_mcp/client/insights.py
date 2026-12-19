@@ -1,8 +1,12 @@
 import logging
-from typing import Any, Dict, List, Optional
+import random
 import urllib.parse
+from datetime import datetime, timedelta, timezone
+from typing import Any, Dict, List
 
 logger = logging.getLogger(__name__)
+
+DEMO_VALUES = {"temperature": (18, 24), "dim": (0, 1), "power": (10, 100)}
 
 
 class InsightsAPI:
@@ -144,80 +148,27 @@ class InsightsAPI:
             logger.error(f"Error getting insights log {log_id}: {e}")
             raise
 
-    async def get_insights_log_entries(self, uri: str, log_id: str, resolution: str = "1h", from_timestamp: Optional[str] = None, to_timestamp: Optional[str] = None) -> List[Dict[str, Any]]:
-        """Get log entries for a specific insight log."""
-        if self.client.config.offline_mode or self.client.config.demo_mode:
-            # Generate demo data based on log type
-            import random
-            from datetime import datetime, timedelta
-            
-            entries = []
-            
-            # Generate last 24 hours of data
-            now = datetime.now()
-            hours_back = 24 if resolution == "1h" else 7 * 24
-            interval_minutes = 60 if resolution == "1h" else 60 * 24
-            
-            for i in range(hours_back):
-                timestamp = now - timedelta(minutes=i * interval_minutes)
-                
-                if "temperature" in log_id:
-                    value = round(random.uniform(18.0, 24.0), 1)
-                elif "dim" in log_id:
-                    value = round(random.uniform(0.0, 1.0), 2)
-                elif "power" in log_id:
-                    value = round(random.uniform(10.0, 100.0), 1)
-                elif "onoff" in log_id:
-                    value = random.choice([True, False])
-                else:
-                    value = round(random.uniform(0, 100), 1)
-                
-                entries.append({
-                    "t": timestamp.isoformat(),
-                    "v": value
-                })
-            
-            return sorted(entries, key=lambda x: x["t"])
+    async def get_insights_log_entries(self, uri: str, log_id: str, resolution: str = "last24Hours") -> List[Dict[str, Any]]:
+        """Entries ({"t": time, "v": value}) of one log, oldest first.
 
-        try:
-            # NEW CORRECT FORMAT: Use the full insights log ID
-            # First, we need to find the full_id for this device/capability combo
-            logs = await self.get_insights_logs()
-            
-            # Find the matching log
-            device_id = uri.split(":")[-1] if ":" in uri else uri
-            search_key = f"{device_id}.{log_id}"
-            
-            if search_key not in logs:
-                logger.warning(f"No insights log found for {search_key}")
-                return []
-            
-            log_info = logs[search_key]
-            full_log_id = log_info.get("full_id")
-            
-            if not full_log_id:
-                logger.warning(f"No full_id found for log {search_key}")
-                return []
-            
-            # Use the correct endpoint with full insights log ID (URL encoded)
-            encoded_log_id = urllib.parse.quote(full_log_id, safe='')
-            endpoint = f"/api/manager/insights/log/{encoded_log_id}/entry"
-            params = {}
-            
-            if resolution:
-                params["resolution"] = resolution
-            if from_timestamp:
-                params["from"] = from_timestamp
-            if to_timestamp:
-                params["to"] = to_timestamp
-                
-            response = await self.client.session.get(endpoint, params=params)
-            response.raise_for_status()
-            return response.json()
-            
-        except Exception as e:
-            logger.error(f"Error getting insights log entries for {uri}/{log_id}: {e}")
-            raise
+        `resolution` is one of Homey's own periods (lastHour, last24Hours, last7Days, ...); Homey picks the step.
+        For on/off logs Homey ignores it and returns the latest 50 changes.
+        """
+        if self.client.config.offline_mode or self.client.config.demo_mode:
+            now = datetime.now(timezone.utc)
+            kind = next((k for k in DEMO_VALUES if k in log_id), None)
+            low, high = DEMO_VALUES[kind] if kind else (0, 100)
+            return [
+                {"t": (now - timedelta(hours=h)).isoformat(), "v": random.random() < 0.5 if "onoff" in log_id else round(random.uniform(low, high), 2)}
+                for h in reversed(range(24))
+            ]
+
+        log = urllib.parse.quote(f"{uri}:{log_id}", safe="")
+        response = await self.client.session.get(
+            f"/api/manager/insights/log/{urllib.parse.quote(uri, safe='')}/{log}/entry", params={"resolution": resolution}
+        )
+        response.raise_for_status()
+        return response.json()["values"]
 
     async def get_insights_storage_info(self) -> Dict[str, Any]:
         """Get insights storage information."""

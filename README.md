@@ -86,7 +86,7 @@ Schedules are a beta feature of Homey, so their API can still change. Two settin
 | Tool | What it does |
 |---|---|
 | `get_device_insights` | History of one value (e.g. temperature) over 1 hour to 1 year |
-| `get_energy_data` | Energy use per device, room or type, for a period, a specific hour or a year |
+| `get_energy_data` | Energy use in total and per device, for a period, a specific hour or a year |
 | `get_live_insights` | Live snapshot: current power, temperatures, devices that are on |
 
 ### Things you can ask

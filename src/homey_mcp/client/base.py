@@ -172,8 +172,8 @@ class HomeyAPIClient:
     async def get_insights_log(self, log_id: str) -> Dict[str, Any]:
         return await self.insights.get_insights_log(log_id)
 
-    async def get_insights_log_entries(self, uri: str, log_id: str, resolution: str = "1h", from_timestamp: Optional[str] = None, to_timestamp: Optional[str] = None) -> List[Dict[str, Any]]:
-        return await self.insights.get_insights_log_entries(uri, log_id, resolution, from_timestamp, to_timestamp)
+    async def get_insights_log_entries(self, uri: str, log_id: str, resolution: str = "last24Hours") -> List[Dict[str, Any]]:
+        return await self.insights.get_insights_log_entries(uri, log_id, resolution)
 
     async def get_insights_storage_info(self) -> Dict[str, Any]:
         return await self.insights.get_insights_storage_info()
@@ -202,7 +202,7 @@ class HomeyAPIClient:
     async def get_energy_report_year(self, year: str, cache: Optional[str] = None) -> Dict[str, Any]:
         return await self.energy.get_energy_report_year(year, cache)
 
-    async def get_energy_currency(self) -> Dict[str, Any]:
+    async def get_energy_currency(self) -> str:
         return await self.energy.get_energy_currency()
 
     # Zones delegate methods  

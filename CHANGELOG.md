@@ -13,3 +13,9 @@ Lives on the `feat/schedules-and-logic` branch until Homey Schedules leaves beta
 - `SCHEDULES_ENABLED` and `SCHEDULES_ALLOW_DEBUG_TIME` settings.
 - Clear errors for API keys without the `homey.schedule` / `homey.logic` scope and for Homeys without Schedules.
 - `homey-schedules` Claude skill, `scripts/schedlab.py`, `scripts/check_sdk_schedules.sh` and opt-in live tests (`make test-live`).
+
+### Fixed
+
+- `get_device_insights` gives the real history again: it asked Homey for periods that do not exist and misread the answer. Times are local, errors are shown. The `resolution` parameter is gone, Homey picks the step itself.
+- `get_energy_data` showed 0 kWh for everything. It now shows grid, solar, battery, gas and water with prices, the biggest consumers and live power. `1y` works, a single hour comes out of the day report, and `device_filter` is applied. `group_by` is `device` or `total`.
+- `energy_today` in `get_live_insights` is the use from the grid instead of the sum of all meters.

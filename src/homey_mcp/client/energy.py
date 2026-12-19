@@ -1,8 +1,31 @@
 import logging
+import random
 from typing import Any, Dict, Optional
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 logger = logging.getLogger(__name__)
+
+
+def demo_report(days: float) -> Dict[str, Any]:
+    """Random report in the shape of a real Homey energy report."""
+    imported = round(random.uniform(8, 20) * days, 3)
+    washer, tv = round(imported * 0.3, 3), round(imported * 0.1, 3)
+    return {
+        "electricity": {
+            "importedPeriod": imported,
+            "exportedPeriod": round(random.uniform(0, 5) * days, 3),
+            "generatedPeriod": round(random.uniform(0, 10) * days, 3),
+            "consumedPeriod": round(washer + tv, 3),
+            "importedPrice": round(imported * 0.3, 2),
+            "exportedPrice": None,
+            "devices": {"consumed": {
+                "device1": {"name": "Washing Machine", "period": washer, "price": round(washer * 0.3, 2)},
+                "device3": {"name": "TV", "period": tv, "price": round(tv * 0.3, 2)},
+            }},
+        },
+        "gas": {"importedPeriod": round(random.uniform(1, 5) * days, 3), "importedPrice": None},
+        "water": {"importedPeriod": round(random.uniform(0.1, 0.3) * days, 3), "importedPrice": None},
+    }
 
 
 class EnergyAPI:
@@ -31,18 +54,14 @@ class EnergyAPI:
     async def get_energy_live_report(self, zone: Optional[str] = None) -> Dict[str, Any]:
         """Get live energy report."""
         if self.client.config.offline_mode or self.client.config.demo_mode:
-            import random
             return {
-                "electricity": {
-                    "total": round(random.uniform(500, 2000), 1),
-                    "devices": [
-                        {"id": "device1", "name": "Washing Machine", "value": round(random.uniform(100, 500), 1)},
-                        {"id": "device2", "name": "Refrigerator", "value": round(random.uniform(50, 150), 1)},
-                        {"id": "device3", "name": "TV", "value": round(random.uniform(20, 80), 1)}
-                    ]
-                },
-                "gas": {"total": round(random.uniform(0, 20), 1)},
-                "water": {"total": round(random.uniform(0, 5), 1)}
+                "totalConsumed": {"W": round(random.uniform(500, 2000), 1)},
+                "totalCumulative": {"W": round(random.uniform(500, 2000), 1)},
+                "totalGenerated": {"W": 0},
+                "items": [
+                    {"type": "device", "id": "device1", "name": "Washing Machine", "values": {"W": round(random.uniform(100, 500), 1)}},
+                    {"type": "device", "id": "device3", "name": "TV", "values": {"W": round(random.uniform(20, 80), 1)}},
+                ],
             }
 
         try:
@@ -57,23 +76,7 @@ class EnergyAPI:
     async def get_energy_report_day(self, date: str, cache: Optional[str] = None) -> Dict[str, Any]:
         """Get daily energy report."""
         if self.client.config.offline_mode or self.client.config.demo_mode:
-            import random
-            return {
-                "date": date,
-                "electricity": {
-                    "consumed": round(random.uniform(15, 35), 2),
-                    "produced": round(random.uniform(0, 10), 2),
-                    "cost": round(random.uniform(4, 12), 2)
-                },
-                "gas": {
-                    "consumed": round(random.uniform(5, 25), 2),
-                    "cost": round(random.uniform(6, 30), 2)
-                },
-                "water": {
-                    "consumed": round(random.uniform(100, 300), 1),
-                    "cost": round(random.uniform(0.25, 0.75), 2)
-                }
-            }
+            return demo_report(1)
 
         try:
             params = {"date": date}
@@ -89,23 +92,7 @@ class EnergyAPI:
     async def get_energy_report_week(self, iso_week: str, cache: Optional[str] = None) -> Dict[str, Any]:
         """Get weekly energy report."""
         if self.client.config.offline_mode or self.client.config.demo_mode:
-            import random
-            return {
-                "week": iso_week,
-                "electricity": {
-                    "consumed": round(random.uniform(100, 250), 2),
-                    "produced": round(random.uniform(0, 70), 2),
-                    "cost": round(random.uniform(30, 80), 2)
-                },
-                "gas": {
-                    "consumed": round(random.uniform(35, 175), 2),
-                    "cost": round(random.uniform(42, 210), 2)
-                },
-                "water": {
-                    "consumed": round(random.uniform(700, 2100), 1),
-                    "cost": round(random.uniform(1.75, 5.25), 2)
-                }
-            }
+            return demo_report(7)
 
         try:
             params = {"isoWeek": iso_week}
@@ -121,23 +108,7 @@ class EnergyAPI:
     async def get_energy_report_month(self, year_month: str, cache: Optional[str] = None) -> Dict[str, Any]:
         """Get monthly energy report."""
         if self.client.config.offline_mode or self.client.config.demo_mode:
-            import random
-            return {
-                "month": year_month,
-                "electricity": {
-                    "consumed": round(random.uniform(400, 1000), 2),
-                    "produced": round(random.uniform(0, 300), 2),
-                    "cost": round(random.uniform(120, 320), 2)
-                },
-                "gas": {
-                    "consumed": round(random.uniform(150, 750), 2),
-                    "cost": round(random.uniform(180, 900), 2)
-                },
-                "water": {
-                    "consumed": round(random.uniform(3000, 9000), 1),
-                    "cost": round(random.uniform(7.5, 22.5), 2)
-                }
-            }
+            return demo_report(30)
 
         try:
             params = {"yearMonth": year_month}
@@ -169,57 +140,22 @@ class EnergyAPI:
             raise
 
     async def get_energy_report_hour(self, date_hour: str, cache: Optional[str] = None) -> Dict[str, Any]:
-        """Get hourly energy report."""
+        """Get the report of one hour (YYYY-MM-DD-HH, local time). Homey keeps it inside the report of that day."""
         if self.client.config.offline_mode or self.client.config.demo_mode:
-            import random
-            return {
-                "hour": date_hour,
-                "electricity": {
-                    "consumed": round(random.uniform(0.5, 3.0), 2),
-                    "produced": round(random.uniform(0, 1.0), 2),
-                    "cost": round(random.uniform(0.15, 0.90), 2)
-                },
-                "gas": {
-                    "consumed": round(random.uniform(0.2, 2.0), 2),
-                    "cost": round(random.uniform(0.25, 2.40), 2)
-                },
-                "water": {
-                    "consumed": round(random.uniform(5, 25), 1),
-                    "cost": round(random.uniform(0.01, 0.06), 2)
-                }
-            }
+            return demo_report(1 / 24)
 
-        try:
-            params = {"hour": date_hour}
-            if cache:
-                params["cache"] = cache
-            response = await self.client.session.get("/api/manager/energy/report/hour", params=params)
-            response.raise_for_status()
-            return response.json()
-        except Exception as e:
-            logger.error(f"Error getting hourly energy report: {e}")
-            raise
+        # shortcut: local time of this machine, use the Homey's own timezone if they ever differ
+        start = datetime.strptime(date_hour, "%Y-%m-%d-%H").astimezone(timezone.utc)
+        report = await self.get_energy_report_day(date_hour[:10], cache)
+        hour = report.get("subReports", {}).get(start.strftime("%Y-%m-%dT%H:%M:%S.000Z"))
+        if hour is None:
+            raise ValueError(f"No energy report for {date_hour}")
+        return hour
 
     async def get_energy_report_year(self, year: str, cache: Optional[str] = None) -> Dict[str, Any]:
         """Get yearly energy report."""
         if self.client.config.offline_mode or self.client.config.demo_mode:
-            import random
-            return {
-                "year": year,
-                "electricity": {
-                    "consumed": round(random.uniform(4800, 12000), 2),
-                    "produced": round(random.uniform(0, 3600), 2),
-                    "cost": round(random.uniform(1440, 3840), 2)
-                },
-                "gas": {
-                    "consumed": round(random.uniform(1800, 9000), 2),
-                    "cost": round(random.uniform(2160, 10800), 2)
-                },
-                "water": {
-                    "consumed": round(random.uniform(36000, 108000), 1),
-                    "cost": round(random.uniform(90, 270), 2)
-                }
-            }
+            return demo_report(365)
 
         try:
             params = {"year": year}
@@ -232,10 +168,10 @@ class EnergyAPI:
             logger.error(f"Error getting yearly energy report: {e}")
             raise
 
-    async def get_energy_currency(self) -> Dict[str, Any]:
-        """Get energy currency settings."""
+    async def get_energy_currency(self) -> str:
+        """Get the currency code, e.g. EUR."""
         if self.client.config.offline_mode or self.client.config.demo_mode:
-            return {"currency": "EUR", "symbol": "€"}
+            return "EUR"
 
         try:
             response = await self.client.session.get("/api/manager/energy/currency")
