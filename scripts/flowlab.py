@@ -26,7 +26,7 @@ def client() -> httpx.Client:
     scheme = "https" if c.homey_use_https else "http"
     return httpx.Client(
         base_url=f"{scheme}://{c.homey_local_address}",
-        headers={"Authorization": f"Bearer {c.homey_local_token}"},
+        headers={"Authorization": f"Bearer {c.homey_local_token.get_secret_value()}"},
         timeout=c.request_timeout,
         verify=c.homey_verify_ssl,
     )

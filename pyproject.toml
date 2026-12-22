@@ -35,6 +35,7 @@ packages = ["src/homey_mcp"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["scripts"]
 asyncio_mode = "auto"
 markers = [
     "live: talks to the real Homey (make test-live)",
